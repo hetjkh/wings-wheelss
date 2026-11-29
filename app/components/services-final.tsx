@@ -8,6 +8,7 @@ import { TravelIcon, type IconKind } from "./icons";
 import { PillCta } from "./about-cta";
 import { office } from "./data";
 import { IMAGE_PREFETCH_MARGIN } from "./image-prefetch";
+import { WarmImg } from "./warm-img";
 import "./services-final.css";
 
 export type ClosingChip = { icon: IconKind; label: string };
@@ -52,13 +53,13 @@ function ClosingPhoto({
   };
 
   if (!mobile) {
-    return <img {...img} alt="" decoding="async" loading="lazy" fetchPriority="low" style={style} />;
+    return <WarmImg {...img} alt="" decoding="async" loading="lazy" fetchPriority="low" style={style} />;
   }
 
   return <picture>
     <source media="(max-width: 991px)" srcSet={mobile.srcSet} sizes="100vw" />
     <source media="(min-width: 992px)" srcSet={desktop.srcSet} sizes="100vw" />
-    <img {...img} alt="" decoding="async" loading="lazy" fetchPriority="low" style={style} />
+    <WarmImg {...img} alt="" decoding="async" loading="lazy" fetchPriority="low" style={style} />
   </picture>;
 }
 

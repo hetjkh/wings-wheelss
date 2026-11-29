@@ -3,6 +3,7 @@
 import { getImageProps } from "next/image";
 import { useEffect, useRef } from "react";
 import { Arrow } from "./icons";
+import { WarmImg } from "./warm-img";
 import "./africa-landscape.css";
 
 /** Safari-safe art direction: full viewport sizes on both sources (avoid 1px candidates). */
@@ -61,11 +62,13 @@ function ScenePhoto({
     fetchPriority: (priority ? "high" : "low") as "high" | "low",
     style: { ...img.style, position: "absolute" as const, inset: 0, width: "100%", height: "100%" },
   };
-  if (!mobile) return <img {...attrs} />;
+  // Priority layers load immediately; others join the post-LCP warm buffer.
+  const Node = priority ? "img" : WarmImg;
+  if (!mobile) return <Node {...attrs} />;
   return <picture>
     <source media="(max-width: 700px)" srcSet={mobile.srcSet} sizes="100vw" />
     <source media="(min-width: 701px)" srcSet={desktop.srcSet} sizes="100vw" />
-    <img {...attrs} />
+    <Node {...attrs} />
   </picture>;
 }
 

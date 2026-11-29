@@ -11,6 +11,7 @@ import { MaskedHero } from "./masked-hero";
 import { ServicesIndex, type IndexedService } from "./services-index";
 import { ServicesFinal } from "./services-final";
 import { LazyFillImage } from "./lazy-fill-image";
+import { WarmImg } from "./warm-img";
 import { office } from "./data";
 import "./journey.css";
 import "./journey-explorer.css";
@@ -69,9 +70,11 @@ function PrinciplePhoto() {
   return <picture>
     <source media="(max-width: 991px)" srcSet={principleMobile.srcSet} sizes="100vw" />
     <source media="(min-width: 992px)" srcSet={principleDesktop.srcSet} sizes="100vw" />
-    <img
+    <WarmImg
       {...mobileImg}
       alt={principleAlt}
+      decoding="async"
+      loading="lazy"
       className="j-photo s-principle-photo-desktop"
       style={{ ...mobileImg.style, objectPosition: "65% center", position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
     />

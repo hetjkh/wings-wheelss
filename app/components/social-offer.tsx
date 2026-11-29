@@ -1,9 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import Image from "./travel-image";
 import { office } from "./data";
 import { TravelIcon } from "./icons";
+import { whenPreloaderDone } from "./site-preloader";
 import "./social-offer.css";
 
 export const OFFER_SEEN_KEY = "ww-social-offer-seen";
@@ -82,7 +83,8 @@ function SocialOfferDialog() {
             fill
             sizes="(max-width: 760px) 100vw, (max-width: 900px) 300px, 420px"
             quality={78}
-            loading="lazy"
+            loading="eager"
+            fetchPriority="low"
             className="so-stub-photo"
           />
         ) : null}
@@ -169,8 +171,11 @@ export function SocialOffer() {
     if (sessionStorage.getItem(OFFER_SEEN_KEY)) return;
 
     let timer = 0;
+    let stopWaiting = () => {};
     const arm = () => {
-      timer = window.setTimeout(() => setReady(true), 800);
+      stopWaiting = whenPreloaderDone(() => {
+        timer = window.setTimeout(() => setReady(true), 800);
+      });
     };
 
     if (document.readyState === "complete") arm();
@@ -180,6 +185,7 @@ export function SocialOffer() {
 
     return () => {
       window.clearTimeout(timer);
+      stopWaiting();
       window.removeEventListener("load", arm);
     };
   }, []);

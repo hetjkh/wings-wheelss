@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import Image from "./travel-image";
 import { EnquiryButton } from "./site-controls";
 import "./about-journey-process.css";
 

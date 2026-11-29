@@ -1,6 +1,6 @@
 import gsap from "gsap";
 import { SplitText } from "gsap/SplitText";
-import { IMAGE_PREFETCH_MARGIN } from "./image-prefetch";
+import { IMAGE_PREFETCH_MARGIN, warmMountedImages } from "./image-prefetch";
 
 /** Entrance motion stays separate from the transforms used by pinned scenes. */
 export function animateHomeReveals(root: HTMLElement) {
@@ -126,14 +126,11 @@ export function animateHomeReveals(root: HTMLElement) {
     watch(frame, timeline, frame.parentElement ?? frame, true);
   });
 
-  // Warm upcoming vertical sections and the next horizontal destination cards.
+  // Warm upcoming photos after LCP settles — one frame at a time as it nears.
   const warmImages = new IntersectionObserver(entries => {
     entries.forEach(entry => {
       if (!entry.isIntersecting) return;
-      entry.target.querySelectorAll<HTMLImageElement>("[data-motion-image] img").forEach(image => {
-        image.loading = "eager";
-        void image.decode().catch(() => {});
-      });
+      warmMountedImages(entry.target.querySelectorAll<HTMLImageElement>("[data-motion-image] img"));
       warmImages.unobserve(entry.target);
     });
   }, { rootMargin: IMAGE_PREFETCH_MARGIN });

@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import Image from "./travel-image";
 import { Arrow } from "./icons";
 import { IMAGE_PREFETCH_MARGIN } from "./image-prefetch";
 import "./africa-purpose-scene.css";

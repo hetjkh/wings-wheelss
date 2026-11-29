@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "./travel-image";
 import { Arrow } from "./icons";
 import { ContactFormLink } from "./contact-form-link";
 import tabby from "../../public/images/Tabby.webp";

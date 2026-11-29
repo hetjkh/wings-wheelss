@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import Image from "next/image";
+import Image from "./travel-image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import gsap from "gsap";
@@ -16,7 +16,7 @@ function motionAllowed(element: HTMLElement | null) {
 }
 
 function Wordmark() {
-  return <span className="ww-logo-lockup"><Image src="/logo-transparent.png" alt="Wings & Wheels Travel & Tourism — Travel. Thoughtfully Managed." width={200} height={112} sizes="250px" quality={80} /></span>;
+  return <span className="ww-logo-lockup"><Image src="/logo-transparent.png" alt="Wings & Wheels Travel & Tourism — Travel. Thoughtfully Managed." width={200} height={112} sizes="250px" quality={80} loading="eager" fetchPriority="low" /></span>;
 }
 
 function MobileGroup({ link, current, close, expanded, toggle, index }: {

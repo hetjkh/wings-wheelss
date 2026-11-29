@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef } from "react";
+import Image from "./travel-image";
 import "./africa-hero-scene.css";
 
 export function AfricaHeroScene() {

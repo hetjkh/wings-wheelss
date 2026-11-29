@@ -6,7 +6,7 @@ import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Arrow } from "./icons";
-import { IMAGE_PREFETCH_MARGIN, warmMountedImages } from "./image-prefetch";
+import { IMAGE_PREFETCH_BATCH, IMAGE_PREFETCH_MARGIN, warmMountedImages } from "./image-prefetch";
 import "./home-services.css";
 
 const services = [
@@ -105,15 +105,21 @@ export function HomeServices() {
       });
       tl.to({}, { duration: .6 });
 
-      // Decode the deck as it approaches so the next cards are already in HTTP cache.
+      // Warm only the first couple of cards after LCP — don't compete with the hero.
+      let cancelWarm: (() => void) | undefined;
       const warmImages = new IntersectionObserver(entries => {
         if (!entries.some(entry => entry.isIntersecting)) return;
-        warmMountedImages(el.querySelectorAll<HTMLImageElement>(".n-services-card img"));
+        cancelWarm = warmMountedImages(el.querySelectorAll<HTMLImageElement>(".n-services-card img"), IMAGE_PREFETCH_BATCH);
         warmImages.disconnect();
       }, { rootMargin: IMAGE_PREFETCH_MARGIN });
       warmImages.observe(el);
 
-      return () => { warmImages.disconnect(); trigger.current = null; el.classList.remove("is-mobile-story", "is-scroll-deck"); };
+      return () => {
+        cancelWarm?.();
+        warmImages.disconnect();
+        trigger.current = null;
+        el.classList.remove("is-mobile-story", "is-scroll-deck");
+      };
     });
     return () => media.revert();
   }, []);

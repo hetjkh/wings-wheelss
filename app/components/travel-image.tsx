@@ -22,8 +22,8 @@ function normalizeSizes(sizes?: string) {
 
 /**
  * Site image wrapper: lazy by default, viewport-safe sizes, photo-quality default.
- * Nearby images start fetching ~1.6 viewports ahead so they land in HTTP cache
- * before the visitor scrolls to them. Pass priority/preload only for true heroes.
+ * Nearby images start fetching ~1 viewport ahead (after LCP settles) so they
+ * land in HTTP cache without competing with the hero. Pass priority/preload only for true heroes.
  */
 export default function TravelImage({
   sizes,
