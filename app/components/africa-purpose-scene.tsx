@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Arrow } from "./icons";
+import { IMAGE_PREFETCH_MARGIN } from "./image-prefetch";
 import "./africa-purpose-scene.css";
 
 const chapters = [
@@ -76,7 +77,7 @@ export function AfricaPurposeScene() {
       if (!entries.some(entry => entry.isIntersecting)) return;
       setNear(true);
       nearObserver.disconnect();
-    }, { rootMargin: "12% 0px" });
+    }, { rootMargin: IMAGE_PREFETCH_MARGIN });
     nearObserver.observe(scene);
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
@@ -114,7 +115,7 @@ export function AfricaPurposeScene() {
   return <div ref={root} className={`a-purpose-scene${enhanced ? " is-interactive" : ""}`} role="region" aria-label="Four ways to travel Africa">
     <div className="a-purpose-stage">
       {chapters.map((chapter, index) => {
-        const loadMedia = near && (!enhanced || Math.abs(index - active) <= 1);
+        const loadMedia = near && (!enhanced || Math.abs(index - active) <= 2);
         return <article key={chapter.title} className={`a-purpose-slide a-purpose-slide-${index}`} data-active={active === index} aria-hidden={enhanced && active !== index} inert={enhanced && active !== index} aria-labelledby={`africa-purpose-${index}`} style={{ "--purpose-position": chapter.position } as CSSProperties}>
           <div className="a-purpose-background">{loadMedia ? <Image
             src={compact ? mobilePhotos[index] : chapter.photo}

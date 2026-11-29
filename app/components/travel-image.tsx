@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import NextImage, { type ImageProps } from "next/image";
+import { watchImagePrefetch } from "./image-prefetch";
 
 type TravelImageProps = ImageProps & {
   /** Kept for call sites that pin sizes during hover/expand animations. */
@@ -20,7 +22,8 @@ function normalizeSizes(sizes?: string) {
 
 /**
  * Site image wrapper: lazy by default, viewport-safe sizes, photo-quality default.
- * Pass priority/preload only for the true first-screen hero.
+ * Nearby images start fetching ~1.6 viewports ahead so they land in HTTP cache
+ * before the visitor scrolls to them. Pass priority/preload only for true heroes.
  */
 export default function TravelImage({
   sizes,
@@ -35,10 +38,17 @@ export default function TravelImage({
   fetchPriority,
   ...props
 }: TravelImageProps) {
+  const imgRef = useRef<HTMLImageElement>(null);
   const eager = Boolean(priority || loading === "eager" || (props as { preload?: boolean }).preload);
+
+  useEffect(() => {
+    if (eager) return;
+    return watchImagePrefetch(imgRef.current);
+  }, [eager, props.src]);
 
   return <NextImage
     {...props}
+    ref={imgRef}
     sizes={normalizeSizes(sizes)}
     quality={quality ?? 78}
     placeholder={placeholder ?? "empty"}

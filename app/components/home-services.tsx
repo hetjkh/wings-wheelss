@@ -6,6 +6,7 @@ import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Arrow } from "./icons";
+import { IMAGE_PREFETCH_MARGIN, warmMountedImages } from "./image-prefetch";
 import "./home-services.css";
 
 const services = [
@@ -104,17 +105,12 @@ export function HomeServices() {
       });
       tl.to({}, { duration: .6 });
 
-      // Decode the deck as it approaches, so the first reveal doesn't pay that cost.
-      // Warm only the first couple of cards — don't pull all six full-bleed photos at once on mobile.
+      // Decode the deck as it approaches so the next cards are already in HTTP cache.
       const warmImages = new IntersectionObserver(entries => {
         if (!entries.some(entry => entry.isIntersecting)) return;
-        el.querySelectorAll<HTMLImageElement>(".n-services-card img").forEach((image, index) => {
-          if (index > 1) return;
-          image.loading = "eager";
-          void image.decode().catch(() => {});
-        });
+        warmMountedImages(el.querySelectorAll<HTMLImageElement>(".n-services-card img"));
         warmImages.disconnect();
-      }, { rootMargin: "40% 0px" });
+      }, { rootMargin: IMAGE_PREFETCH_MARGIN });
       warmImages.observe(el);
 
       return () => { warmImages.disconnect(); trigger.current = null; el.classList.remove("is-mobile-story", "is-scroll-deck"); };

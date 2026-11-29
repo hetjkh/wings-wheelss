@@ -137,7 +137,7 @@ export default function ServicesPage() {
           </div>
         </div>
         <div className="s-reason-panels">{reasons.map((item, i) => <article key={item.title} className="s-reason">
-          <LazyFillImage className="s-reason-photo" src={item.photo} alt={item.alt} sizes="(max-width: 800px) 100vw, 28vw" style={{ objectPosition: item.position }} rootMargin={i === 0 ? "30% 0px" : "12% 0px"} />
+          <LazyFillImage className="s-reason-photo" src={item.photo} alt={item.alt} sizes="(max-width: 800px) 100vw, 28vw" style={{ objectPosition: item.position }} />
           <div className="s-reason-shade" />
           <span className="s-reason-number">{String(i + 1).padStart(2, "0")}</span>
           <div className="s-reason-copy">

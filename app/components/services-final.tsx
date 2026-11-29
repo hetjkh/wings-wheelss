@@ -7,6 +7,7 @@ import { getImageProps } from "next/image";
 import { TravelIcon, type IconKind } from "./icons";
 import { PillCta } from "./about-cta";
 import { office } from "./data";
+import { IMAGE_PREFETCH_MARGIN } from "./image-prefetch";
 import "./services-final.css";
 
 export type ClosingChip = { icon: IconKind; label: string };
@@ -96,7 +97,7 @@ export function ClosingScene({
       if (!entries.some(entry => entry.isIntersecting)) return;
       setShowPhoto(true);
       near.disconnect();
-    }, { rootMargin: "20% 0px" });
+    }, { rootMargin: IMAGE_PREFETCH_MARGIN });
     near.observe(root);
 
     gsap.registerPlugin(ScrollTrigger);

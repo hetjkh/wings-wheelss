@@ -2,15 +2,16 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Image from "./travel-image";
+import { IMAGE_PREFETCH_MARGIN } from "./image-prefetch";
 
-/** Mount a fill image only when it nears the viewport — keeps below-fold services photos off the first paint. */
+/** Mount a fill image when it nears the viewport — then TravelImage keeps warming ahead into cache. */
 export function LazyFillImage({
   src,
   alt,
   sizes,
   className,
   style,
-  rootMargin = "18% 0px",
+  rootMargin = IMAGE_PREFETCH_MARGIN,
 }: {
   src: string;
   alt: string;

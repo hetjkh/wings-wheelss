@@ -26,7 +26,24 @@ export function MoodIndex({ moods }: { moods: Mood[] }) {
       if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) change(dx < 0 ? 1 : -1);
     }} onPointerCancel={() => { swipe.current = null; }}>
       <div className="d-mood-frame" data-frame>
-        <Image key={mood.title} src={mood.photo} alt={mood.alt} fill sizes="(max-width: 991px) 92vw, 44vw" className="is-active" style={mood.position ? { objectPosition: mood.position } : undefined} />
+        {/* Keep the active photo plus neighbours mounted so the next slide is already cached. */}
+        {[...new Set([-1, 0, 1].map(offset => (active + offset + moods.length) % moods.length))].map(index => {
+          const item = moods[index];
+          const on = index === active;
+          return <Image
+            key={item.title}
+            src={item.photo}
+            alt={on ? item.alt : ""}
+            fill
+            sizes="(max-width: 991px) 92vw, 44vw"
+            className={on ? "is-active" : undefined}
+            aria-hidden={on ? undefined : true}
+            style={{
+              ...(item.position ? { objectPosition: item.position } : {}),
+              ...(on ? {} : { opacity: 0, pointerEvents: "none" }),
+            }}
+          />;
+        })}
       </div>
       <div className="d-mood-phone d-mood-story" aria-live="polite"><span>Your journey, your way</span><h3 key={mood.title}>{mood.title}</h3><p>{mood.text}</p></div>
       <div className="d-mood-caption">
@@ -128,7 +145,22 @@ export function SeasonRibbon({ seasons }: { seasons: Season[] }) {
       </button>)}</div>
     </div>
     <div className="d-season" role="tabpanel" id="season-panel" aria-labelledby={`season-tab-${active}`}>
-      <div className="d-season-photo"><Image key={season.months} src={season.photo} alt={season.alt} fill sizes="(max-width: 991px) 92vw, 50vw" className="is-active" /></div>
+      <div className="d-season-photo">
+        {[...new Set([-1, 0, 1].map(offset => (active + offset + seasons.length) % seasons.length))].map(index => {
+          const item = seasons[index];
+          const on = index === active;
+          return <Image
+            key={item.months}
+            src={item.photo}
+            alt={on ? item.alt : ""}
+            fill
+            sizes="(max-width: 991px) 92vw, 50vw"
+            className={on ? "is-active" : undefined}
+            aria-hidden={on ? undefined : true}
+            style={on ? undefined : { opacity: 0, pointerEvents: "none" }}
+          />;
+        })}
+      </div>
       <div className="d-season-copy" key={season.months}>
         <span className="d-season-short">{season.short}</span>
         <ol className="d-picks">{season.picks.map((pick, i) => <li key={pick.place} style={{ "--i": i } as React.CSSProperties}>

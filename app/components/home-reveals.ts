@@ -1,5 +1,6 @@
 import gsap from "gsap";
 import { SplitText } from "gsap/SplitText";
+import { IMAGE_PREFETCH_MARGIN } from "./image-prefetch";
 
 /** Entrance motion stays separate from the transforms used by pinned scenes. */
 export function animateHomeReveals(root: HTMLElement) {
@@ -135,7 +136,7 @@ export function animateHomeReveals(root: HTMLElement) {
       });
       warmImages.unobserve(entry.target);
     });
-  }, { rootMargin: "180% 100%" });
+  }, { rootMargin: IMAGE_PREFETCH_MARGIN });
   select("[data-motion-image]").forEach(frame => warmImages.observe(frame.parentElement ?? frame));
 
   // Keyboard focus must never land on content that is waiting for an entrance.
