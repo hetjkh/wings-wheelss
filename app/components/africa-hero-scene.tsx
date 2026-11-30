@@ -73,10 +73,10 @@ export function AfricaHeroScene() {
 
   return <>
     <div className="a-hero-scene" ref={backdrop} aria-hidden="true">
-      <Image src="/images/africa-hero/waterhole-master.webp" alt="" fill sizes="100vw" priority quality={80} />
+      <Image src="/images/africa-hero/waterhole-master.webp" alt="" fill sizes="100vw" priority quality={95} />
     </div>
     <div className="a-hero-waterhole-ground" aria-hidden="true">
-      <Image src="/images/africa-hero/waterhole-ground.webp" alt="" fill sizes="100vw" quality={78} loading="lazy" fetchPriority="low" />
+      <Image src="/images/africa-hero/waterhole-ground.webp" alt="" fill sizes="100vw" quality={92} loading="lazy" fetchPriority="low" />
     </div>
     <div className="a-hero-reeds" aria-hidden="true">
       <Image src="/images/africa-hero/waterhole-reeds.webp" alt="" fill sizes="100vw" loading="lazy" fetchPriority="low" />

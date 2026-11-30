@@ -82,7 +82,7 @@ function SocialOfferDialog() {
             alt=""
             fill
             sizes="(max-width: 760px) 100vw, (max-width: 900px) 300px, 420px"
-            quality={78}
+            quality={92}
             loading="eager"
             fetchPriority="low"
             className="so-stub-photo"

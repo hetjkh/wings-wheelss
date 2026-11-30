@@ -96,8 +96,8 @@ export function warmRouteImages(
   const sources = urlsFor(pathname).map(src => {
     if (src.startsWith("/logo") || src.endsWith(".png")) return src;
     const quality = src.includes("home-private-beach") || src.includes("home-corporate-team") ? 100
-      : src.includes("hero") ? 80
-      : 78;
+      : src.includes("hero") ? 95
+      : 92;
     return nextImageUrl(src, width, quality);
   });
   // Prefer listed heroes first; only a couple of already-mounted imgs after that.

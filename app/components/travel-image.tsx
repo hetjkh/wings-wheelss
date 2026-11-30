@@ -50,7 +50,7 @@ export default function TravelImage({
     {...props}
     ref={imgRef}
     sizes={normalizeSizes(sizes)}
-    quality={quality ?? 78}
+    quality={quality ?? 92}
     placeholder={placeholder ?? "empty"}
     blurDataURL={blurDataURL}
     decoding={decoding ?? "async"}

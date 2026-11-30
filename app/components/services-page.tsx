@@ -55,14 +55,14 @@ const principleDesktop = getImageProps({
   alt: principleAlt,
   fill: true,
   sizes: "100vw",
-  quality: 78,
+  quality: 92,
 }).props;
 const principleMobile = getImageProps({
   src: "/images/library/services-principle-v4-mobile.webp",
   alt: "",
   fill: true,
   sizes: "100vw",
-  quality: 78,
+  quality: 92,
 }).props;
 
 function PrinciplePhoto() {

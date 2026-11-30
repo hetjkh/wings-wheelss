@@ -173,7 +173,7 @@ export function HomeServices() {
               <figure key={item.title} className={`n-services-card${index === active ? " is-active" : ""}`} style={{ zIndex: index + 1 }}>
                 <div className="n-services-card-photo">
                   {Math.abs(index - active) <= 1 ? (
-                    <Image reveal src={item.photo} alt={item.alt} fill sizes="(max-width: 999px) 100vw, 70vw" quality={78} className="n-cover" style={{ objectPosition: item.position }} />
+                    <Image reveal src={item.photo} alt={item.alt} fill sizes="(max-width: 999px) 100vw, 70vw" quality={92} className="n-cover" style={{ objectPosition: item.position }} />
                   ) : null}
                 </div>
                 <div className="n-services-card-shade" aria-hidden="true" />

@@ -3,10 +3,11 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
-    deviceSizes: [480, 768, 1080, 1440, 1920],
-    imageSizes: [64, 128, 256, 384],
-    // 78 default photos; 80 heroes; 100 for large editorial panels.
-    qualities: [60, 75, 78, 80, 100],
+    // Extra mobile widths so retina phones don't upscale a soft 480/768 candidate.
+    deviceSizes: [640, 750, 828, 1080, 1200, 1440, 1920],
+    imageSizes: [64, 128, 256, 384, 512],
+    // 92 site default; 95 heroes; 100 large editorial panels.
+    qualities: [60, 75, 78, 80, 90, 92, 95, 100],
     minimumCacheTTL: 31536000,
     remotePatterns: [
       {

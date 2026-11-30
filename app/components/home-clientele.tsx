@@ -9,7 +9,7 @@ const clienteleMobile = getImageProps({
   alt: "",
   fill: true,
   sizes: "92vw",
-  quality: 78,
+  quality: 92,
 }).props;
 
 const clients = [

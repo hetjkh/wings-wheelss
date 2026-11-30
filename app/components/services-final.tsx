@@ -29,7 +29,7 @@ function ClosingPhoto({
     alt: "",
     fill: true,
     sizes: "100vw",
-    quality: 78,
+    quality: 92,
   }).props;
   const mobile = photoMobile
     ? getImageProps({
@@ -37,7 +37,7 @@ function ClosingPhoto({
         alt: "",
         fill: true,
         sizes: "100vw",
-        quality: 78,
+        quality: 92,
       }).props
     : null;
   const fallback = mobile ?? desktop;
