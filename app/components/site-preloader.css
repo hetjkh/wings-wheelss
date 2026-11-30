@@ -6,19 +6,17 @@
 
 html.wl-preloading, html.wl-preloading body { overflow: hidden; }
 
-/* Hide the real page only while the brand screen is up — no blur (that lagged mobile exit). */
-html.wl-preloading body > :not(.wl-pre) {
-  opacity: 0;
-  visibility: hidden;
-}
+/*
+  Keep page content painted under the opaque curtain so LCP can record the hero.
+  Do not use opacity:0 / visibility:hidden — Chromium then reports NO_LCP.
+*/
 /* One-shot soft reveal when the curtain opens; never applied again on route changes. */
 html.wl-revealing body > :not(.wl-pre) {
-  visibility: visible;
   animation: wl-page-in .9s cubic-bezier(.16, .84, .24, 1) both;
 }
 @keyframes wl-page-in {
-  from { opacity: 0; transform: translate3d(0, 12px, 0); }
-  to { opacity: 1; transform: none; }
+  from { transform: translate3d(0, 12px, 0); }
+  to { transform: none; }
 }
 
 .wl-pre {
