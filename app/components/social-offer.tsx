@@ -163,7 +163,7 @@ function SocialOfferDialog() {
   </dialog>;
 }
 
-/** Landing offer: follow our socials to unlock a discounted fare. Shown once per session, after the page is interactive. */
+/** Landing offer: follow our socials to unlock a discounted fare. Shown once per session, ~32s after the page is interactive. */
 export function SocialOffer() {
   const [ready, setReady] = useState(false);
 
@@ -174,7 +174,7 @@ export function SocialOffer() {
     let stopWaiting = () => {};
     const arm = () => {
       stopWaiting = whenPreloaderDone(() => {
-        timer = window.setTimeout(() => setReady(true), 800);
+        timer = window.setTimeout(() => setReady(true), 32_000);
       });
     };
 
