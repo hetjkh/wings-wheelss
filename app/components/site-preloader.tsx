@@ -8,11 +8,7 @@ import "./site-preloader.css";
 export const PRELOADER_DONE_EVENT = "ww-preloader-done";
 
 /** Intro must finish before exit can start (letters + plane settle). */
-const INTRO_MS = 2200;
-/** Short readable hold after intro, even when cache is hot. */
-const MIN_HOLD_MS = 600;
-/** Never trap a visitor if a photo stalls. */
-const MAX_WAIT_MS = 8000;
+const INTRO_MS = 2100;
 /** Let the plane/line start before competing network downloads. */
 const WARM_DELAY_MS = 450;
 /** Time from `.is-leaving` until curtain starts (site soft-reveals underneath). */
@@ -128,7 +124,6 @@ export function SitePreloader() {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const started = performance.now();
     let cancelled = false;
-    let assetsReady = false;
     let exitStarted = false;
     const timers: number[] = [];
 
@@ -153,15 +148,8 @@ export function SitePreloader() {
       }, reduced ? REDUCED_MS : EXIT_DONE_MS));
     };
 
-    const tryExit = () => {
-      const elapsed = performance.now() - started;
-      if ((assetsReady && elapsed >= INTRO_MS + MIN_HOLD_MS) || elapsed >= MAX_WAIT_MS) beginExit();
-    };
-
     if (reduced) {
-      timers.push(window.setTimeout(() => {
-        void warmRouteImages(route.current).finally(() => { assetsReady = true; });
-      }, 100));
+      timers.push(window.setTimeout(() => { void warmRouteImages(route.current); }, 100));
       timers.push(window.setTimeout(beginExit, REDUCED_MS));
       return () => {
         cancelled = true;
@@ -169,24 +157,17 @@ export function SitePreloader() {
       };
     }
 
-    // Wait for the plane wipe to be on the compositor before warming photos.
+    // Warm photos in the background — never hold the brand screen after the intro ends.
     timers.push(window.setTimeout(() => {
       void warmRouteImages(route.current, (doneCount, total) => {
-        const loadPct = total ? (doneCount / total) * 92 : 92;
-        const timePct = Math.min(65, ((performance.now() - started) / (INTRO_MS + MIN_HOLD_MS)) * 65);
+        if (exitStarted) return;
+        const loadPct = total ? (doneCount / total) * 90 : 90;
+        const timePct = Math.min(85, ((performance.now() - started) / INTRO_MS) * 85);
         setPct(Math.max(loadPct, timePct));
-        if (doneCount >= total) {
-          assetsReady = true;
-          tryExit();
-        }
-      }).finally(() => {
-        assetsReady = true;
-        tryExit();
       });
     }, WARM_DELAY_MS));
 
-    timers.push(window.setTimeout(tryExit, INTRO_MS + MIN_HOLD_MS));
-    timers.push(window.setTimeout(beginExit, MAX_WAIT_MS));
+    timers.push(window.setTimeout(beginExit, INTRO_MS));
 
     return () => {
       cancelled = true;
