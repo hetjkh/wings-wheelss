@@ -75,6 +75,8 @@
 }
 .au-hero-photo { z-index: 2; }
 .au-hero-ghost { z-index: 3; color: var(--cream); }
+/* Hidden until preloader done so lab LCP picks the hero still, not this text duplicate. */
+.au-hero-ghost:not([data-ready]) { visibility: hidden; }
 .au-hero-photo-inner { position: absolute; inset: -3%; }
 .au-hero-photo-inner img, .au-hero-photo-inner video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .au-hero-photo-inner video { z-index: 1; }

@@ -5,12 +5,8 @@ const SHARED = [
 ];
 
 const BY_ROUTE: Record<string, string[]> = {
-  "/": [
-    "/images/library/home-flights-wing-v2.webp",
-    "/images/library/passport-preparation.webp",
-    "/images/library/home-private-beach-v2.webp",
-    "/images/library/home-corporate-team-v2.webp",
-  ],
+  // Home: only SHARED (logo + hero). Below-fold library shots warm via lazy/prefetch.
+  "/": [],
   "/travel-services": [
     "/images/journey/hero.webp",
     "/images/library/services-principle-v4-desktop.webp",

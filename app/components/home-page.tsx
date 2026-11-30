@@ -23,7 +23,7 @@ export default function HomePage() {
         text="Business, leisure and everything in between — personally supported."
         action={{ label: "Plan your journey", href: "/contact#form" }}
         settle="bottom"
-        media={{ video: "/hero-v4-continuous.mp4" }}
+        media={{ video: "/hero-v4-continuous.mp4", poster: "/images/journey/hero.webp" }}
       />
 
       <HomeServices />

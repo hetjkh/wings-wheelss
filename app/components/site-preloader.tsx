@@ -8,7 +8,7 @@ import "./site-preloader.css";
 export const PRELOADER_DONE_EVENT = "ww-preloader-done";
 
 /** Intro must finish before exit can start (letters + plane settle). */
-const INTRO_MS = 2100;
+const INTRO_MS = 1000;
 /** Let the plane/line start before competing network downloads. */
 const WARM_DELAY_MS = 450;
 /** Time from `.is-leaving` until curtain starts (site soft-reveals underneath). */

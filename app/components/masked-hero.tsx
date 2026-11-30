@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Link from "next/link";
@@ -9,6 +9,7 @@ import { Arrow } from "./icons";
 import { Cta } from "./about-cta";
 import { EnquiryButton } from "./site-controls";
 import { MotionVideo } from "./motion-video";
+import { whenPreloaderDone } from "./site-preloader";
 import "./masked-hero.css";
 
 export type MaskedHeroLine = string | { text: string; accent?: boolean };
@@ -79,6 +80,10 @@ export function MaskedHero({ id, eyebrow, lines, sub, text, action, media, tags,
 }) {
   const hero = useRef<HTMLElement>(null);
   const copy = { id, eyebrow, lines, sub, text, action, back };
+  // Defer decorative ghost so lab LCP locks onto the hero still, not the text duplicate.
+  const [showGhost, setShowGhost] = useState(false);
+
+  useEffect(() => whenPreloaderDone(() => setShowGhost(true)), []);
 
   useEffect(() => {
     const section = hero.current;
@@ -287,16 +292,16 @@ export function MaskedHero({ id, eyebrow, lines, sub, text, action, media, tags,
         {"video" in media
           ? <>
               {/* High-res still for LCP — video has no poster attr so the webp is not double-fetched. */}
-              <Image src={media.poster ?? "/images/journey/hero.webp"} alt="" fill preload sizes="(max-width: 767px) 100vw, 100vw" quality={95} aria-hidden />
+              <Image src={media.poster ?? "/images/journey/hero.webp"} alt="" fill priority sizes="(max-width: 767px) 100vw, 100vw" quality={95} aria-hidden />
               <MotionVideo priority src={media.video} />
             </>
-          : <Image src={media.image} alt={media.alt} fill preload sizes="(max-width: 767px) 100vw, 100vw" quality={95} style={media.position ? { objectPosition: media.position } : undefined} />}
+          : <Image src={media.image} alt={media.alt} fill priority sizes="(max-width: 767px) 100vw, 100vw" quality={95} style={media.position ? { objectPosition: media.position } : undefined} />}
       </div>
       <div className="au-hero-shade" />
     </div>
     {settle === "bottom" ? <div className="au-hero-rise" aria-hidden="true" /> : null}
     <HeroCopy {...copy} />
-    <div className="au-hero-ghost" aria-hidden="true" inert><HeroCopy {...copy} ghost /></div>
+    <div className="au-hero-ghost" aria-hidden="true" inert data-ready={showGhost || undefined}><HeroCopy {...copy} ghost /></div>
     <span className="au-hero-scroll" aria-hidden="true"><span />Scroll</span>
     {tags ? <div className="au-ribbon"><div className="au-marquee-track">{[0, 1].map(copyIndex => <ul key={copyIndex} aria-hidden={copyIndex ? true : undefined}>{tags.map(tag => <li key={tag}>{tag}</li>)}</ul>)}</div></div> : null}
   </section>;
