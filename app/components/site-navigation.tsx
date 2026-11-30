@@ -9,6 +9,7 @@ import { siteLinks, type SiteLink } from "./data";
 import { Arrow, TravelIcon } from "./icons";
 import { NavDropdown } from "./nav-dropdown";
 import { ContactFormLink } from "./contact-form-link";
+import { scrollPageTo } from "./smooth-scroll";
 import "./site-navigation.css";
 
 function motionAllowed(element: HTMLElement | null) {
@@ -144,10 +145,16 @@ export function SiteNavigation({ scrolled, enquiry = false }: { scrolled: boolea
     });
   }
 
+  const goHome = (event: { preventDefault: () => void }) => {
+    if (pathname !== "/") return;
+    event.preventDefault();
+    scrollPageTo(0, { behavior: "smooth" });
+  };
+
   return <>
     <header ref={header} className="ww-header" data-scrolled={scrolled}>
       <div className="ww-header-bar">
-        <Link href="/" className="ww-brand" aria-label="Wings and Wheels home"><Wordmark /></Link>
+        <Link href="/" className="ww-brand" aria-label="Wings and Wheels home" onClick={goHome}><Wordmark /></Link>
         <nav className="ww-desktop-nav" aria-label="Main navigation">
           {siteLinks.map(link => link.children ?
             <NavDropdown key={link.href} link={link} current={pathname} open={dropdown === link.href}
@@ -168,7 +175,7 @@ export function SiteNavigation({ scrolled, enquiry = false }: { scrolled: boolea
       onClose={() => setOpen(false)}
       onClick={event => { if (event.target === event.currentTarget) closeMenu(); }}>
       <div className="ww-drawer-content">
-        <div className="ww-drawer-heading"><Link href="/" className="ww-brand" onClick={closeMenu}><Wordmark /></Link><button type="button" className="ww-close" onClick={closeMenu} aria-label="Close navigation" autoFocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
+        <div className="ww-drawer-heading"><Link href="/" className="ww-brand" onClick={event => { goHome(event); closeMenu(); }}><Wordmark /></Link><button type="button" className="ww-close" onClick={closeMenu} aria-label="Close navigation" autoFocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
         <div className="ww-drawer-intro"><span className="ww-eyebrow">Your next chapter</span><p>Where shall we go?</p></div>
         <nav aria-label="Mobile navigation">
           {siteLinks.map((link, index) => <MobileGroup key={link.href} link={link} current={pathname} index={index} close={closeMenu} expanded={expanded === link.href} toggle={() => setExpanded(value => value === link.href ? null : link.href)} />)}

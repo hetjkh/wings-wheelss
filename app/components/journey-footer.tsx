@@ -7,6 +7,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { EnquiryButton } from "./site-controls";
 import { office, pageLinks } from "./data";
 import { Arrow, TravelIcon } from "./icons";
+import { scrollPageTo } from "./smooth-scroll";
 import "./journey-footer.css";
 
 const icons: Record<string, ReactNode> = {
@@ -240,7 +241,7 @@ export function JourneyFooter() {
         <Link href="/terms">Terms &amp; Conditions</Link>
       </nav>
       <span>Dubai · Africa · Worldwide</span>
-      <button type="button" className="ft-top-button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Back to top">
+      <button type="button" className="ft-top-button" onClick={() => scrollPageTo(0, { behavior: "smooth" })} aria-label="Back to top">
         <svg viewBox="0 0 100 100" aria-hidden="true"><defs><path id="ft-ring" d="M50 50m-38 0a38 38 0 1 1 76 0a38 38 0 1 1-76 0" /></defs><text><textPath href="#ft-ring">Back to top · Back to top · Back to top ·</textPath></text></svg>
         <span>↑</span>
       </button>
