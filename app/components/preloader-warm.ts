@@ -34,21 +34,6 @@ const BY_ROUTE: Record<string, string[]> = {
   "/blog": ["/images/library/blog-east-africa-v2.webp"],
 };
 
-function nextImageUrl(src: string, width: number, quality = 78) {
-  if (src.endsWith(".svg") || src.includes("logo") || !src.startsWith("/images/")) {
-    return src;
-  }
-  return `/_next/image?url=${encodeURIComponent(src)}&w=${width}&q=${quality}`;
-}
-
-function pickWidth() {
-  const w = typeof window !== "undefined" ? window.innerWidth : 1080;
-  if (w <= 480) return 640;
-  if (w <= 768) return 828;
-  if (w <= 1200) return 1080;
-  return 1920;
-}
-
 function urlsFor(pathname: string) {
   const key = pathname.startsWith("/blog/") ? "/blog"
     : pathname.startsWith("/destinations/") ? "/destinations"
@@ -85,24 +70,23 @@ async function loadPool(urls: string[], concurrency: number, onProgress?: (done:
 }
 
 /**
- * Fetch the current route's critical photos through `/_next/image` so the first
- * paint after the curtain already hits browser cache (especially on cold mobile).
+ * Warm critical route photos as static WebP URLs (no /_next/image encode).
+ * First paint after the curtain already hits browser + CDN cache.
  */
 export function warmRouteImages(
   pathname: string,
   onProgress?: (done: number, total: number) => void,
 ) {
-  const width = pickWidth();
-  const sources = urlsFor(pathname).map(src => {
-    if (src.startsWith("/logo") || src.endsWith(".png")) return src;
-    const quality = src.includes("home-private-beach") || src.includes("home-corporate-team") ? 100
-      : src.includes("hero") ? 95
-      : 92;
-    return nextImageUrl(src, width, quality);
-  });
-  // Prefer listed heroes first; only a couple of already-mounted imgs after that.
+  const sources = urlsFor(pathname);
   const mounted = Array.from(document.querySelectorAll<HTMLImageElement>("img[src]"))
-    .map(img => img.currentSrc || img.src)
+    .map(img => {
+      try {
+        const url = new URL(img.currentSrc || img.src, window.location.origin);
+        return url.origin === window.location.origin ? url.pathname : "";
+      } catch {
+        return "";
+      }
+    })
     .filter(src => src && !src.startsWith("data:") && !sources.includes(src))
     .slice(0, 3);
   const all = [...new Set([...sources, ...mounted])];

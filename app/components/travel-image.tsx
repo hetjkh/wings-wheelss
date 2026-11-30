@@ -21,13 +21,14 @@ function normalizeSizes(sizes?: string) {
 }
 
 /**
- * Site image wrapper: lazy by default, viewport-safe sizes, photo-quality default.
- * Nearby images start fetching ~1 viewport ahead (after LCP settles) so they
- * land in HTTP cache without competing with the hero. Pass priority/preload only for true heroes.
+ * Site image wrapper: lazy by default, viewport-safe sizes.
+ * Photos are ready WebP under /public — next.config sets images.unoptimized so
+ * the browser hits the static file (CDN cache) instead of /_next/image encodes.
+ * Nearby images warm ~1 viewport ahead after LCP. Pass priority/preload for heroes only.
  */
 export default function TravelImage({
   sizes,
-  quality,
+  quality: _quality,
   lockSizes: _lockSizes = false,
   reveal: _reveal = false,
   placeholder,
@@ -36,6 +37,7 @@ export default function TravelImage({
   loading,
   priority,
   fetchPriority,
+  unoptimized,
   ...props
 }: TravelImageProps) {
   const imgRef = useRef<HTMLImageElement>(null);
@@ -50,7 +52,7 @@ export default function TravelImage({
     {...props}
     ref={imgRef}
     sizes={normalizeSizes(sizes)}
-    quality={quality ?? 92}
+    unoptimized={unoptimized ?? true}
     placeholder={placeholder ?? "empty"}
     blurDataURL={blurDataURL}
     decoding={decoding ?? "async"}

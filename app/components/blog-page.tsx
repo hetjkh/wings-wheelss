@@ -35,7 +35,7 @@ export default function BlogPage({ posts }: { posts: BlogPost[] }) {
         text="Planning notes, destination timing and the weeks we arrange for people travelling together."
         action={{ label: "Read the journal", href: "#journal" }}
         media={{
-          image: "/images/mediterranean-waterfront-village.png",
+          image: "/images/mediterranean-waterfront-village.webp",
           alt: "Colorful Mediterranean waterfront houses and wooden boats reflected in a clear turquoise harbor",
           position: "center center",
         }}

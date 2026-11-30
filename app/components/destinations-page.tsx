@@ -180,8 +180,8 @@ export default function DestinationsPage() {
         left={<>Some journeys start<br />with a place.</>}
         right={<>Others start<br />with <em>an idea.</em></>}
         mobileHeadline={<>A place or idea.<br /><em>Your next journey.</em></>}
-        photo="/images/library/destinations-closing-coast-wide-v3.png"
-        photoMobile="/images/library/destinations-closing-coast-mobile-v3.png"
+        photo="/images/library/destinations-closing-coast-wide-v3.webp"
+        photoMobile="/images/library/destinations-closing-coast-mobile-v3.webp"
         photoPosition="center 35%"
         originalQuality
         pass={["Boarding pass", "Place or idea"]}

@@ -163,8 +163,8 @@ export default function AfricaPage() {
         left={<>Different<br />countries.</>}
         right={<>One connected<br /><em>journey.</em></>}
         mobileHeadline={<>Many countries.<br /><em>One journey.</em></>}
-        photo="/images/library/africa-closing-victoria-falls-v3.png"
-        photoMobile="/images/library/africa-closing-victoria-falls-v3.png"
+        photo="/images/library/africa-closing-victoria-falls-v3.webp"
+        photoMobile="/images/library/africa-closing-victoria-falls-v3.webp"
         photoPosition="center 25%"
         originalQuality
         pass={["Boarding pass", "UAE · Africa · Worldwide"]}
