@@ -6,6 +6,7 @@ import { SocialOffer } from "./components/social-offer";
 import { OfferSeenScript } from "./components/offer-seen-script";
 import { PreloaderBootScript } from "./components/preloader-boot-script";
 import { SitePreloader } from "./components/site-preloader";
+import { GoogleTag } from "./components/google-tag";
 import "./globals.css";
 import "./components/section-edges.css";
 
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <OfferSeenScript />
       </head>
       <body>
+        <GoogleTag />
         <SitePreloader />
         <SocialOffer />
         <SmoothScroll />

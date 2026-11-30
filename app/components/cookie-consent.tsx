@@ -2,22 +2,22 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { COOKIE_CONSENT_EVENT, COOKIE_CONSENT_KEY } from "./google-tag";
 import "./cookie-consent.css";
-
-const STORAGE_KEY = "ww-cookie-consent";
 
 /** Bottom sheet for accepting or rejecting non-essential cookies. */
 export function CookieConsent() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (localStorage.getItem(STORAGE_KEY)) return;
+    if (localStorage.getItem(COOKIE_CONSENT_KEY)) return;
     const timer = window.setTimeout(() => setOpen(true), 900);
     return () => window.clearTimeout(timer);
   }, []);
 
   const choose = (value: "accepted" | "rejected") => {
-    localStorage.setItem(STORAGE_KEY, value);
+    localStorage.setItem(COOKIE_CONSENT_KEY, value);
+    window.dispatchEvent(new Event(COOKIE_CONSENT_EVENT));
     setOpen(false);
   };
 
