@@ -1,14 +1,25 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
+import { warmRouteImages } from "./preloader-warm";
 import "./site-preloader.css";
 
 export const PRELOADER_DONE_EVENT = "ww-preloader-done";
 
-/** Must match the CSS timeline: the curtain finishes opening at 3.25s. */
-const TOTAL_MS = 3250;
-const REDUCED_MS = 900;
+/** Intro must finish before exit can start (letters + plane settle). */
+const INTRO_MS = 2200;
+/** Short readable hold after intro, even when cache is hot. */
+const MIN_HOLD_MS = 600;
+/** Never trap a visitor if a photo stalls. */
+const MAX_WAIT_MS = 8000;
+/** Let the plane/line start before competing network downloads. */
+const WARM_DELAY_MS = 450;
+/** Time from `.is-leaving` until curtain starts (site soft-reveals underneath). */
+const EXIT_REVEAL_MS = 280;
+/** Time from `.is-leaving` until the overlay unmounts. */
+const EXIT_DONE_MS = 1400;
+const REDUCED_MS = 700;
 
 const ROUTE = "M-60 560 C 240 430 470 660 720 500 S 1150 300 1500 420";
 const VIEW_W = 1440;
@@ -25,7 +36,6 @@ function bezier(p: [Point, Point, Point, Point], u: number): Point {
   return [a * p[0][0] + b * p[1][0] + c * p[2][0] + d * p[3][0], a * p[0][1] + b * p[1][1] + c * p[2][1] + d * p[3][1]];
 }
 
-/** CSS cubic-bezier(x1, y1, x2, y2) evaluated at time t. */
 function ease(t: number, x1: number, y1: number, x2: number, y2: number) {
   let lo = 0, hi = 1, s = t;
   for (let i = 0; i < 30; i++) {
@@ -36,21 +46,17 @@ function ease(t: number, x1: number, y1: number, x2: number, y2: number) {
   return 3 * (1 - s) * (1 - s) * s * y1 + 3 * (1 - s) * s * s * y2 + s * s * s;
 }
 
-/**
- * The route is revealed by a transform-only wipe, so the plane must follow the wipe's
- * leading edge. Bake that path into linear keyframes — transforms stay on the compositor
- * and keep running while hydration blocks the main thread.
- */
+/** Bake plane motion into linear keyframes so it stays compositor-only during hydration. */
 function planeKeyframes() {
   const samples: Point[] = [];
-  SEGMENTS.forEach(segment => { for (let i = 0; i <= 120; i++) samples.push(bezier(segment, i / 120)); });
+  SEGMENTS.forEach(segment => { for (let i = 0; i <= 80; i++) samples.push(bezier(segment, i / 80)); });
   const yAt = (x: number) => {
     const j = samples.findIndex(point => point[0] >= x);
     if (j <= 0) return samples[Math.max(0, j)][1];
     const [ax, ay] = samples[j - 1], [bx, by] = samples[j];
     return ay + (by - ay) * ((x - ax) / (bx - ax || 1));
   };
-  const steps = 36;
+  const steps = 24;
   const move: string[] = [];
   const turn: string[] = [];
   for (let i = 0; i <= steps; i++) {
@@ -87,36 +93,113 @@ export function whenPreloaderDone(run: () => void) {
   return () => window.removeEventListener(PRELOADER_DONE_EVENT, run);
 }
 
-/** Full-screen brand intro on every full page load; client navigations never re-mount it. */
+function alreadyDone() {
+  return Boolean((typeof window !== "undefined") && (window as Window & { __wwPreloaderDone?: boolean }).__wwPreloaderDone);
+}
+
+/**
+ * Full-screen brand intro on the first full document load only.
+ * Client-side navigations never re-run it (that was causing the white flash).
+ */
 export function SitePreloader() {
   const pathname = usePathname();
-  const [done, setDone] = useState(false);
+  const route = useRef(pathname);
+  const [done, setDone] = useState(alreadyDone);
+  const [leaving, setLeaving] = useState(false);
+  const [progress, setProgress] = useState(0);
   const skip = pathname.startsWith("/admin") || pathname.startsWith("/logo");
 
   useEffect(() => {
-    if (skip) {
-      markPreloaderDone();
+    // Navigations remount nothing in layout — but this effect must not re-arm.
+    if (alreadyDone() || done) {
+      document.documentElement.classList.remove("wl-preloading");
       return;
     }
+    if (skip) {
+      document.documentElement.classList.remove("wl-preloading");
+      markPreloaderDone();
+      setDone(true);
+      return;
+    }
+
     const html = document.documentElement;
     html.classList.add("wl-preloading");
+    html.classList.remove("wl-revealing");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // The CSS timeline started at first paint, before hydration; only wait for what's left.
-    const remaining = Math.max(0, (reduced ? REDUCED_MS : TOTAL_MS) - performance.now()) + 120;
-    const timer = window.setTimeout(() => {
-      html.classList.remove("wl-preloading");
-      setDone(true);
-      markPreloaderDone();
-    }, remaining);
-    return () => {
-      window.clearTimeout(timer);
-      html.classList.remove("wl-preloading");
+    const started = performance.now();
+    let cancelled = false;
+    let assetsReady = false;
+    let exitStarted = false;
+    const timers: number[] = [];
+
+    const setPct = (value: number) => {
+      if (!cancelled) setProgress(Math.max(0, Math.min(100, Math.round(value))));
     };
-  }, [skip]);
+
+    const beginExit = () => {
+      if (cancelled || exitStarted) return;
+      exitStarted = true;
+      setLeaving(true);
+      setPct(100);
+      timers.push(window.setTimeout(() => {
+        html.classList.add("wl-revealing");
+        html.classList.remove("wl-preloading");
+      }, reduced ? 120 : EXIT_REVEAL_MS));
+      timers.push(window.setTimeout(() => {
+        if (cancelled) return;
+        html.classList.remove("wl-revealing");
+        setDone(true);
+        markPreloaderDone();
+      }, reduced ? REDUCED_MS : EXIT_DONE_MS));
+    };
+
+    const tryExit = () => {
+      const elapsed = performance.now() - started;
+      if ((assetsReady && elapsed >= INTRO_MS + MIN_HOLD_MS) || elapsed >= MAX_WAIT_MS) beginExit();
+    };
+
+    if (reduced) {
+      timers.push(window.setTimeout(() => {
+        void warmRouteImages(route.current).finally(() => { assetsReady = true; });
+      }, 100));
+      timers.push(window.setTimeout(beginExit, REDUCED_MS));
+      return () => {
+        cancelled = true;
+        timers.forEach(clearTimeout);
+      };
+    }
+
+    // Wait for the plane wipe to be on the compositor before warming photos.
+    timers.push(window.setTimeout(() => {
+      void warmRouteImages(route.current, (doneCount, total) => {
+        const loadPct = total ? (doneCount / total) * 92 : 92;
+        const timePct = Math.min(65, ((performance.now() - started) / (INTRO_MS + MIN_HOLD_MS)) * 65);
+        setPct(Math.max(loadPct, timePct));
+        if (doneCount >= total) {
+          assetsReady = true;
+          tryExit();
+        }
+      }).finally(() => {
+        assetsReady = true;
+        tryExit();
+      });
+    }, WARM_DELAY_MS));
+
+    timers.push(window.setTimeout(tryExit, INTRO_MS + MIN_HOLD_MS));
+    timers.push(window.setTimeout(beginExit, MAX_WAIT_MS));
+
+    return () => {
+      cancelled = true;
+      timers.forEach(clearTimeout);
+      // Do not strip wl-preloading here on nav cleanup — only the exit path should.
+    };
+  // Intentionally once: client navigations must not restart the brand screen.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (skip || done) return null;
 
-  return <div className="wl-pre" aria-hidden="true" data-lenis-prevent>
+  return <div className={`wl-pre${leaving ? " is-leaving" : ""}`} aria-hidden="true" data-lenis-prevent style={{ "--wl-n": progress } as CSSProperties}>
     <div className="wl-pre-panel wl-pre-top" />
     <div className="wl-pre-panel wl-pre-bottom" />
 

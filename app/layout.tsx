@@ -4,6 +4,7 @@ import { SmoothScroll } from "./components/smooth-scroll";
 import { DeferredChrome } from "./components/deferred-chrome";
 import { SocialOffer } from "./components/social-offer";
 import { OfferSeenScript } from "./components/offer-seen-script";
+import { PreloaderBootScript } from "./components/preloader-boot-script";
 import { SitePreloader } from "./components/site-preloader";
 import "./globals.css";
 import "./components/section-edges.css";
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" data-scroll-behavior="smooth" className={`${heading.variable} ${body.variable}`} suppressHydrationWarning>
       <head>
+        <PreloaderBootScript />
         <OfferSeenScript />
       </head>
       <body>
