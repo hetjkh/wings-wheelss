@@ -6,6 +6,7 @@ import {
   shouldDeferHeavyVideo,
   type VideoSources,
 } from "./video-sources";
+import { whenPreloaderDone } from "./site-preloader";
 
 /** Let the browser select one video format and reuse its normal HTTP cache. */
 export function MotionVideo({ src, poster, className, priority = false }: { src: string; poster?: string; className?: string; priority?: boolean }) {
@@ -22,8 +23,9 @@ export function MotionVideo({ src, poster, className, priority = false }: { src:
       setSources(resolveVideoSources(src));
       observer.disconnect();
     }, { rootMargin: priority ? "100% 0px" : "20% 0px" });
-    observer.observe(element);
-    return () => observer.disconnect();
+    // Give this page's opening images bandwidth before starting the video.
+    const stop = whenPreloaderDone(() => observer.observe(element));
+    return () => { stop(); observer.disconnect(); };
   }, [src, priority]);
 
   useEffect(() => {

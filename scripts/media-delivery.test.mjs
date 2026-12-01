@@ -94,15 +94,19 @@ test("video selection keeps existing desktop/mobile media and never fetches alte
 
 test("intro decoding reuses mounted responsive images rather than requesting originals", async () => {
   let decoded = 0;
-  const image = { loading: "eager", fetchPriority: "high", decode: async () => { decoded++; } };
-  const lazy = { loading: "lazy", decode: async () => assert.fail("Offscreen image decoded") };
+  const bounds = () => ({ width: 400, height: 300, top: 0, bottom: 300 });
+  const image = { src: "/hero.webp", currentSrc: "/hero-640.webp", loading: "eager", fetchPriority: "high", getBoundingClientRect: bounds, decode: async () => { decoded++; } };
+  const lazy = { src: "/next.webp", currentSrc: "/next-640.webp", loading: "lazy", getBoundingClientRect: bounds, decode: async () => { decoded++; } };
   const { warmRouteImages } = loadTs("app/components/preloader-warm.ts", {
-    document: { querySelectorAll: () => [image, lazy] },
+    document: { querySelectorAll: () => [image, image, lazy], fonts: { ready: Promise.resolve() } },
+    window: { innerHeight: 900 },
+    requestAnimationFrame: callback => callback(),
   });
   let progress;
   await warmRouteImages((done, total) => { progress = [done, total]; });
-  assert.equal(decoded, 1);
-  assert.deepEqual(progress, [1, 1]);
+  assert.equal(decoded, 2);
+  assert.equal(lazy.loading, "eager");
+  assert.deepEqual(progress, [2, 2]);
 });
 
 test("Services, Africa, Clientele and Corporate Services keep distinct mobile/desktop image sources", () => {
