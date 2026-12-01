@@ -112,7 +112,7 @@ export function CorporateServices({ services }: { services: CorporateService[] }
         onClick={() => open(index, true)}
       >
         {loadPhoto ? <picture>
-          {mobileImage ? <source media="(max-width: 767px)" srcSet={mobileImage.srcSet} sizes="92vw" /> : null}
+          {mobileImage ? <source media="(max-width: 767px)" srcSet={mobileImage.srcSet ?? mobileImage.src} sizes={mobileImage.sizes} /> : null}
           <Image src={item.photo} alt="" fill sizes="(max-width: 991px) 92vw, 60vw" quality={92} style={item.position ? { objectPosition: item.position } : undefined} />
         </picture> : null}
         <span className="k-panel-shade" aria-hidden="true" />

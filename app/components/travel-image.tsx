@@ -22,8 +22,8 @@ function normalizeSizes(sizes?: string) {
 
 /**
  * Site image wrapper: lazy by default, viewport-safe sizes.
- * Photos are ready WebP under /public — next.config sets images.unoptimized so
- * the browser hits the static file (CDN cache) instead of /_next/image encodes.
+ * A static loader selects lossless responsive variants without runtime encodes.
+ * Original images remain available for full-size and high-density displays.
  * Nearby images warm ~1 viewport ahead after LCP. Pass priority/preload for heroes only.
  */
 export default function TravelImage({
@@ -52,7 +52,7 @@ export default function TravelImage({
     {...props}
     ref={imgRef}
     sizes={normalizeSizes(sizes)}
-    unoptimized={unoptimized ?? true}
+    unoptimized={unoptimized}
     placeholder={placeholder ?? "empty"}
     blurDataURL={blurDataURL}
     decoding={decoding ?? "async"}

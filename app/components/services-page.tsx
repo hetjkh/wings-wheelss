@@ -66,17 +66,17 @@ const principleMobile = getImageProps({
 }).props;
 
 function PrinciplePhoto() {
-  const { srcSet: _srcSet, ...mobileImg } = principleMobile;
+  const img = principleDesktop;
   return <picture>
-    <source media="(max-width: 991px)" srcSet={principleMobile.srcSet} sizes="100vw" />
-    <source media="(min-width: 992px)" srcSet={principleDesktop.srcSet} sizes="100vw" />
+    <source media="(max-width: 991px)" srcSet={principleMobile.srcSet ?? principleMobile.src} sizes={principleMobile.sizes} />
+    <source media="(min-width: 992px)" srcSet={principleDesktop.srcSet ?? principleDesktop.src} sizes={principleDesktop.sizes} />
     <WarmImg
-      {...mobileImg}
+      {...img}
       alt={principleAlt}
       decoding="async"
       loading="lazy"
       className="j-photo s-principle-photo-desktop"
-      style={{ ...mobileImg.style, objectPosition: "65% center", position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
+      style={{ ...img.style, objectPosition: "65% center", position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
     />
   </picture>;
 }

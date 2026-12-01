@@ -2,9 +2,12 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   images: {
-    // Assets under /public/images are already ready WebP (and logos/SVG).
-    // Skip /_next/image so first visits never wait on on-demand AVIF/WebP encodes.
-    unoptimized: true,
+    // Prebuilt lossless variants: responsive delivery without runtime re-encoding.
+    loader: "custom",
+    loaderFile: "./app/components/responsive-image-loader.ts",
+    deviceSizes: [640, 768, 960, 1200, 1600, 1920, 2560, 3840],
+    imageSizes: [32, 64, 96, 128, 256, 320, 480],
+    qualities: [75, 92, 95, 100],
     remotePatterns: [
       {
         protocol: "https",

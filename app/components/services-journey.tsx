@@ -5,7 +5,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { PillCta } from "./about-cta";
 import { Arrow, TravelIcon, type IconKind } from "./icons";
-import { resolveVideoSources, shouldDeferHeavyVideo, warmVideoCache } from "./video-sources";
+import { resolveVideoSources, shouldDeferHeavyVideo } from "./video-sources";
 import "./services-journey.css";
 
 const phases: { icon: IconKind; when: string; title: string; text: string; items: string[] }[] = [
@@ -57,7 +57,6 @@ export function ServicesJourney() {
   useEffect(() => {
     const film = video.current;
     if (!film || !filmSources) return;
-    warmVideoCache([filmSources.webm, filmSources.mp4].filter(Boolean) as string[]);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let visible = false;
     const sync = () => {

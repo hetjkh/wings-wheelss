@@ -52,8 +52,7 @@ function ScenePhoto({
   mobile?: typeof savannahMobile;
   priority?: boolean;
 }) {
-  const fallback = mobile ?? desktop;
-  const { srcSet: _srcSet, ...img } = fallback;
+  const img = desktop;
   const attrs = {
     ...img,
     alt: "",
@@ -66,8 +65,8 @@ function ScenePhoto({
   const Node = priority ? "img" : WarmImg;
   if (!mobile) return <Node {...attrs} />;
   return <picture>
-    <source media="(max-width: 700px)" srcSet={mobile.srcSet} sizes="100vw" />
-    <source media="(min-width: 701px)" srcSet={desktop.srcSet} sizes="100vw" />
+    <source media="(max-width: 700px)" srcSet={mobile.srcSet ?? mobile.src} sizes={mobile.sizes} />
+    <source media="(min-width: 701px)" srcSet={desktop.srcSet ?? desktop.src} sizes={desktop.sizes} />
     <Node {...attrs} />
   </picture>;
 }

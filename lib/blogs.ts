@@ -1,4 +1,6 @@
 import { ObjectId, type WithId, type Document } from "mongodb";
+import { cache } from "react";
+import { revalidateTag, unstable_cache } from "next/cache";
 import { getDb } from "./mongodb";
 import { blogPosts, blogCategories, type BlogCategory, type BlogPost } from "../app/components/blog-posts";
 
@@ -54,7 +56,14 @@ export function serializeBlog(doc: WithId<Document> | BlogDocument) {
   };
 }
 
-export async function ensureBlogsSeeded() {
+const PUBLISHED_BLOGS_TAG = "published-blogs";
+
+function invalidatePublishedBlogs() {
+  // Admin routes need the next public request to see the committed change.
+  revalidateTag(PUBLISHED_BLOGS_TAG, { expire: 0 });
+}
+
+async function initializeBlogs() {
   const blogs = await collection();
   await blogs.createIndex({ slug: 1 }, { unique: true });
   const count = await blogs.countDocuments();
@@ -68,14 +77,32 @@ export async function ensureBlogsSeeded() {
       updatedAt: now,
     })),
   );
+  invalidatePublishedBlogs();
 }
 
-export async function listBlogs(): Promise<BlogPost[]> {
-  await ensureBlogsSeeded();
-  const blogs = await collection();
-  const docs = await blogs.find({}).sort({ dateTime: -1 }).toArray();
-  return docs.map(toBlogPost);
+let initialization: Promise<void> | undefined;
+
+/** Authenticated admin operations initialize once per process, never public reads. */
+export function ensureBlogsSeeded() {
+  initialization ??= initializeBlogs().catch(error => {
+    initialization = undefined;
+    throw error;
+  });
+  return initialization;
 }
+
+// Keep the existing rendering model; explicit data caching does not require
+// enabling Cache Components across unrelated routes. React cache also shares
+// each lookup between generateMetadata and the page during a server render.
+export const listBlogs = cache(unstable_cache(
+  async (): Promise<BlogPost[]> => {
+    const blogs = await collection();
+    const docs = await blogs.find({}).sort({ dateTime: -1 }).toArray();
+    return docs.map(toBlogPost);
+  },
+  ["published-blog-list-v1"],
+  { tags: [PUBLISHED_BLOGS_TAG], revalidate: 300 },
+));
 
 export async function listBlogsAdmin() {
   await ensureBlogsSeeded();
@@ -84,12 +111,15 @@ export async function listBlogsAdmin() {
   return docs.map(serializeBlog);
 }
 
-export async function getBlogBySlug(slug: string): Promise<BlogPost | null> {
-  await ensureBlogsSeeded();
-  const blogs = await collection();
-  const doc = await blogs.findOne({ slug });
-  return doc ? toBlogPost(doc) : null;
-}
+export const getBlogBySlug = cache(unstable_cache(
+  async (slug: string): Promise<BlogPost | null> => {
+    const blogs = await collection();
+    const doc = await blogs.findOne({ slug });
+    return doc ? toBlogPost(doc) : null;
+  },
+  ["published-blog-by-slug-v1"],
+  { tags: [PUBLISHED_BLOGS_TAG], revalidate: 300 },
+));
 
 export async function getBlogById(id: string) {
   if (!ObjectId.isValid(id)) return null;
@@ -157,12 +187,14 @@ export async function createBlog(raw: Partial<BlogInput>) {
   const errors = validateBlogInput(input);
   if (errors.length) return { ok: false as const, errors };
 
+  await ensureBlogsSeeded();
   const blogs = await collection();
   const existing = await blogs.findOne({ slug: input.slug });
   if (existing) return { ok: false as const, errors: ["A blog with this slug already exists"] };
 
   const now = new Date();
   const result = await blogs.insertOne({ ...input, createdAt: now, updatedAt: now });
+  invalidatePublishedBlogs();
   const created = await blogs.findOne({ _id: result.insertedId });
   return { ok: true as const, blog: created ? serializeBlog(created) : null };
 }
@@ -174,6 +206,7 @@ export async function updateBlog(id: string, raw: Partial<BlogInput>) {
   const errors = validateBlogInput(input);
   if (errors.length) return { ok: false as const, errors };
 
+  await ensureBlogsSeeded();
   const blogs = await collection();
   const clash = await blogs.findOne({ slug: input.slug, _id: { $ne: new ObjectId(id) } });
   if (clash) return { ok: false as const, errors: ["A blog with this slug already exists"] };
@@ -185,13 +218,16 @@ export async function updateBlog(id: string, raw: Partial<BlogInput>) {
   );
 
   if (!result) return { ok: false as const, errors: ["Blog not found"] };
+  invalidatePublishedBlogs();
   return { ok: true as const, blog: serializeBlog(result) };
 }
 
 export async function deleteBlog(id: string) {
   if (!ObjectId.isValid(id)) return { ok: false as const, errors: ["Invalid blog id"] };
+  await ensureBlogsSeeded();
   const blogs = await collection();
   const result = await blogs.deleteOne({ _id: new ObjectId(id) });
   if (!result.deletedCount) return { ok: false as const, errors: ["Blog not found"] };
+  invalidatePublishedBlogs();
   return { ok: true as const };
 }

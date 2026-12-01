@@ -64,7 +64,6 @@ function alreadyDone() {
  */
 export function SitePreloader() {
   const pathname = usePathname();
-  const route = useRef(pathname);
   const plane = useRef<HTMLImageElement>(null);
   const [done, setDone] = useState(alreadyDone);
   const [flying, setFlying] = useState(false);
@@ -116,7 +115,7 @@ export function SitePreloader() {
     };
 
     if (reduced) {
-      timers.push(window.setTimeout(() => { void warmRouteImages(route.current); }, 100));
+      timers.push(window.setTimeout(() => { void warmRouteImages(); }, 100));
       timers.push(window.setTimeout(beginExit, REDUCED_MS));
       return () => {
         cancelled = true;
@@ -132,7 +131,7 @@ export function SitePreloader() {
       timers.push(window.setTimeout(beginExit, INTRO_MS));
       timers.push(window.setTimeout(() => {
         // Warm photos in the background — never hold the brand screen after the intro ends.
-        void warmRouteImages(route.current, (doneCount, total) => {
+        void warmRouteImages((doneCount, total) => {
           if (exitStarted) return;
           const loadPct = total ? (doneCount / total) * 90 : 90;
           const timePct = Math.min(90, ((performance.now() - started) / INTRO_MS) * 90);

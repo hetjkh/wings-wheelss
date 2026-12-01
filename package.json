@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "node scripts/generate-responsive-images.mjs && next dev",
+    "build": "node scripts/generate-responsive-images.mjs && next build",
     "start": "next start",
     "whatsapp": "npm --prefix whatsapp start",
     "whatsapp:install": "npm --prefix whatsapp install",
@@ -12,6 +12,8 @@
     "images:webp": "node scripts/convert-public-images.mjs",
     "images:optimize": "node scripts/optimize-images.mjs",
     "images:previews": "node scripts/generate-image-previews.mjs",
+    "images:responsive": "node scripts/generate-responsive-images.mjs",
+    "test:media": "node --test scripts/media-delivery.test.mjs",
     "videos:webm": "node scripts/convert-videos.mjs",
     "videos:compress": "node scripts/compress-hero-videos.mjs",
     "videos:mobile": "node scripts/compress-mobile-videos.mjs"

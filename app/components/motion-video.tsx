@@ -4,21 +4,27 @@ import { useEffect, useRef, useState } from "react";
 import {
   resolveVideoSources,
   shouldDeferHeavyVideo,
-  warmVideoCache,
   type VideoSources,
 } from "./video-sources";
 
-/** Shared looping background video — mobile gets `.mobile` encodes; Cache Storage warms repeats. */
+/** Let the browser select one video format and reuse its normal HTTP cache. */
 export function MotionVideo({ src, poster, className, priority = false }: { src: string; poster?: string; className?: string; priority?: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   const [sources, setSources] = useState<VideoSources | null>(null);
 
   useEffect(() => {
     if (shouldDeferHeavyVideo()) return;
-    const resolved = resolveVideoSources(src);
-    setSources(resolved);
-    warmVideoCache([resolved.webm, resolved.mp4].filter(Boolean) as string[]);
-  }, [src]);
+    const element = video.current;
+    if (!element) return;
+    // Attach sources only near the viewport; never prefetch entire clips offscreen.
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setSources(resolveVideoSources(src));
+      observer.disconnect();
+    }, { rootMargin: priority ? "100% 0px" : "20% 0px" });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [src, priority]);
 
   useEffect(() => {
     const element = video.current;
@@ -53,10 +59,8 @@ export function MotionVideo({ src, poster, className, priority = false }: { src:
     };
   }, [src, sources]);
 
-  if (!sources) return null;
-
   return <video ref={video} className={className} {...(poster ? { poster } : {})} muted loop playsInline preload={priority ? "metadata" : "none"} aria-hidden="true">
-    {sources.webm ? <source src={sources.webm} type="video/webm" /> : null}
-    <source src={sources.mp4} type="video/mp4" />
+    {sources?.webm ? <source src={sources.webm} type="video/webm" /> : null}
+    {sources ? <source src={sources.mp4} type="video/mp4" /> : null}
   </video>;
 }

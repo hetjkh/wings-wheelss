@@ -35,26 +35,3 @@ export function resolveVideoSources(src: string, mobile = prefersMobileVideo()):
   if (isWebm) return { webm: src, mp4: src.replace(/\.webm$/i, ".mp4") };
   return { webm: src.replace(/\.mp4$/i, ".webm"), mp4: src };
 }
-
-const CACHE_NAME = "ww-motion-videos-v3";
-
-/** Best-effort Cache Storage so the next visit can reuse the clip faster. */
-export function warmVideoCache(urls: string[]) {
-  if (typeof window === "undefined" || !("caches" in window)) return;
-  const run = async () => {
-    try {
-      const cache = await caches.open(CACHE_NAME);
-      for (const url of urls) {
-        if (await cache.match(url)) continue;
-        const response = await fetch(url, { credentials: "same-origin", cache: "force-cache" });
-        if (response.ok) await cache.put(url, response.clone());
-      }
-    } catch {
-      // Playback still works from the network / HTTP cache.
-    }
-  };
-  // Wait until the visible player has started fetching so we don't double bandwidth.
-  const idle = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
-  if (idle) idle(() => { void run(); }, { timeout: 4000 });
-  else setTimeout(() => { void run(); }, 2500);
-}

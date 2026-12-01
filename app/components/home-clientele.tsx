@@ -56,7 +56,7 @@ export function HomeClientele() {
       <div className="e-clientele-stage">
         <figure className="e-clientele-visual" data-motion-image>
           <picture>
-            <source media="(max-width: 700px)" srcSet={clienteleMobile.srcSet} sizes="92vw" />
+            <source media="(max-width: 700px)" srcSet={clienteleMobile.srcSet ?? clienteleMobile.src} sizes={clienteleMobile.sizes} />
             <TravelImage
               reveal
               src="/images/library/clientele-global-connections-v1.webp"
