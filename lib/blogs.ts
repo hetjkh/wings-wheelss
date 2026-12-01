@@ -2,7 +2,7 @@ import { ObjectId, type WithId, type Document } from "mongodb";
 import { cache } from "react";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { getDb } from "./mongodb";
-import { blogPosts, blogCategories, type BlogCategory, type BlogPost } from "../app/components/blog-posts";
+import { blogCategories, type BlogCategory, type BlogPost } from "../app/components/blog-posts";
 
 export type BlogDocument = BlogPost & {
   _id?: ObjectId;
@@ -63,28 +63,17 @@ function invalidatePublishedBlogs() {
   revalidateTag(PUBLISHED_BLOGS_TAG, { expire: 0 });
 }
 
-async function initializeBlogs() {
+async function initializeBlogIndexes() {
   const blogs = await collection();
   await blogs.createIndex({ slug: 1 }, { unique: true });
-  const count = await blogs.countDocuments();
-  if (count > 0) return;
-
-  const now = new Date();
-  await blogs.insertMany(
-    blogPosts.map(post => ({
-      ...post,
-      createdAt: now,
-      updatedAt: now,
-    })),
-  );
-  invalidatePublishedBlogs();
+  await blogs.createIndex({ dateTime: -1 });
 }
 
 let initialization: Promise<void> | undefined;
 
-/** Authenticated admin operations initialize once per process, never public reads. */
-export function ensureBlogsSeeded() {
-  initialization ??= initializeBlogs().catch(error => {
+/** Authenticated writes initialize indexes once; reads never create or seed data. */
+function ensureBlogIndexes() {
+  initialization ??= initializeBlogIndexes().catch(error => {
     initialization = undefined;
     throw error;
   });
@@ -105,7 +94,6 @@ export const listBlogs = cache(unstable_cache(
 ));
 
 export async function listBlogsAdmin() {
-  await ensureBlogsSeeded();
   const blogs = await collection();
   const docs = await blogs.find({}).sort({ updatedAt: -1, dateTime: -1 }).toArray();
   return docs.map(serializeBlog);
@@ -123,7 +111,6 @@ export const getBlogBySlug = cache(unstable_cache(
 
 export async function getBlogById(id: string) {
   if (!ObjectId.isValid(id)) return null;
-  await ensureBlogsSeeded();
   const blogs = await collection();
   const doc = await blogs.findOne({ _id: new ObjectId(id) });
   return doc ? serializeBlog(doc) : null;
@@ -187,7 +174,7 @@ export async function createBlog(raw: Partial<BlogInput>) {
   const errors = validateBlogInput(input);
   if (errors.length) return { ok: false as const, errors };
 
-  await ensureBlogsSeeded();
+  await ensureBlogIndexes();
   const blogs = await collection();
   const existing = await blogs.findOne({ slug: input.slug });
   if (existing) return { ok: false as const, errors: ["A blog with this slug already exists"] };
@@ -206,7 +193,7 @@ export async function updateBlog(id: string, raw: Partial<BlogInput>) {
   const errors = validateBlogInput(input);
   if (errors.length) return { ok: false as const, errors };
 
-  await ensureBlogsSeeded();
+  await ensureBlogIndexes();
   const blogs = await collection();
   const clash = await blogs.findOne({ slug: input.slug, _id: { $ne: new ObjectId(id) } });
   if (clash) return { ok: false as const, errors: ["A blog with this slug already exists"] };
@@ -224,7 +211,7 @@ export async function updateBlog(id: string, raw: Partial<BlogInput>) {
 
 export async function deleteBlog(id: string) {
   if (!ObjectId.isValid(id)) return { ok: false as const, errors: ["Invalid blog id"] };
-  await ensureBlogsSeeded();
+  await ensureBlogIndexes();
   const blogs = await collection();
   const result = await blogs.deleteOne({ _id: new ObjectId(id) });
   if (!result.deletedCount) return { ok: false as const, errors: ["Blog not found"] };

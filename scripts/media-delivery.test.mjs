@@ -7,6 +7,9 @@ import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import ts from "typescript";
 import sharp from "sharp";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { getImageProps } from "next/image.js";
 const root = path.resolve(import.meta.dirname, "..");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "app/components/responsive-images.json"), "utf8"));
 
@@ -100,4 +103,62 @@ test("intro decoding reuses mounted responsive images rather than requesting ori
   await warmRouteImages((done, total) => { progress = [done, total]; });
   assert.equal(decoded, 1);
   assert.deepEqual(progress, [1, 1]);
+});
+
+test("Services, Africa, Clientele and Corporate Services keep distinct mobile/desktop image sources", () => {
+  for (const unoptimized of [true, false]) {
+    const propsFor = props => getImageProps({ ...props, quality: 75, loader, unoptimized });
+    const image = props => {
+      const clean = { ...props };
+      delete clean.reveal;
+      delete clean.lockSizes;
+      return React.createElement("img", propsFor(clean).props);
+    };
+    const simple = props => React.createElement("span", null, props.children);
+    const globals = {
+      ...React, getImageProps: propsFor, Image: image, TravelImage: image,
+      WarmImg: props => React.createElement("img", props), Arrow: simple, TravelIcon: simple,
+      ContactFormLink: simple, EnquiryButton: simple,
+    };
+    function component(relative, name, declarations) {
+      const source = fs.readFileSync(path.join(root, relative), "utf8");
+      const parsed = ts.createSourceFile(relative, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+      const statements = parsed.statements.filter(statement => {
+        if (ts.isImportDeclaration(statement)) return false;
+        if (!declarations) return true;
+        if (ts.isFunctionDeclaration(statement)) return statement.name?.text === name;
+        return ts.isVariableStatement(statement) && statement.declarationList.declarations.some(d => declarations.includes(d.name.getText(parsed)));
+      });
+      const code = ts.transpileModule(statements.map(s => s.getText(parsed)).join("\n") + `\nexports.TestPhoto = ${name};`, {
+        compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020 },
+      }).outputText;
+      const sandbox = { exports: {}, require: createRequire(path.join(root, relative)), ...globals };
+      vm.runInNewContext(code, sandbox);
+      return sandbox.exports.TestPhoto;
+    }
+    function check(Component, props, desktopSrc, mobileSrc) {
+      const html = renderToStaticMarkup(React.createElement(Component, props));
+      const picture = html.match(/<picture>([\s\S]*?)<\/picture>/)[1];
+      const sources = [...picture.matchAll(/<source\b[^>]*>/g)].map(match => match[0]);
+      const fallback = picture.match(/<img\b[^>]*>/)[0];
+      const mobileSet = propsFor({ src: mobileSrc, alt: "", fill: true, sizes: "100vw" }).props;
+      const desktopSet = propsFor({ src: desktopSrc, alt: "", fill: true, sizes: "100vw" }).props;
+      assert.ok(sources.every(source => /srcSet="[^"]+"/i.test(source)), "Every source must have a usable URL");
+      assert.ok(sources.some(source => source.includes(mobileSet.srcSet?.split(", ")[0] ?? mobileSet.src)), "Missing mobile crop");
+      // A desktop fallback is required even when source sets are disabled.
+      assert.ok(fallback.includes(`src="${desktopSet.src}"`), "Fallback must use the desktop image");
+    }
+    check(component("app/components/services-page.tsx", "PrinciplePhoto", ["principleAlt", "principleDesktop", "principleMobile"]), {},
+      "/images/library/services-principle-v4-desktop.webp", "/images/library/services-principle-v4-mobile.webp");
+    const desktop = propsFor({ src: "/images/africa-scene/savannah.webp", alt: "", fill: true, sizes: "100vw" }).props;
+    const mobile = propsFor({ src: "/images/africa-mobile/header-savannah-mobile-v1.webp", alt: "", fill: true, sizes: "100vw" }).props;
+    check(component("app/components/africa-landscape.tsx", "ScenePhoto", []), { desktop, mobile }, desktop.src, mobile.src);
+    check(component("app/components/home-clientele.tsx", "HomeClientele"), {},
+      "/images/library/clientele-global-connections-v1.webp", "/images/library/clientele-global-connections-mobile-v1.webp");
+    const corporatePhoto = "/images/library/corporate-executive-view.webp";
+    const corporateMobile = "/images/library/services-principle-v4-mobile.webp";
+    check(component("app/components/corporate-services.tsx", "CorporateServices"), {
+      services: [{ icon: "plane", title: "Flights", photo: corporatePhoto, photoMobile: corporateMobile, alt: "", items: [], service: "Flights" }],
+    }, corporatePhoto, corporateMobile);
+  }
 });

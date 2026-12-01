@@ -14,6 +14,7 @@
     "images:previews": "node scripts/generate-image-previews.mjs",
     "images:responsive": "node scripts/generate-responsive-images.mjs",
     "test:media": "node --test scripts/media-delivery.test.mjs",
+    "test:blog": "node --test scripts/blog-cache.test.mjs",
     "videos:webm": "node scripts/convert-videos.mjs",
     "videos:compress": "node scripts/compress-hero-videos.mjs",
     "videos:mobile": "node scripts/compress-mobile-videos.mjs"
