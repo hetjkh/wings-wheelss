@@ -3,76 +3,40 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 import { warmRouteImages } from "./preloader-warm";
-import "./site-preloader.css";
+import "./site-preloader-intro.css";
 
 export const PRELOADER_DONE_EVENT = "ww-preloader-done";
 
-/** Intro must finish before exit can start (letters + plane settle). */
-const INTRO_MS = 1000;
-/** Let the plane/line start before competing network downloads. */
+/** From flight start until exit: plane cruise (~2.1s) plus a short hold on the wordmark. */
+const INTRO_MS = 2500;
+/** Never hold the white screen longer than this waiting for the plane image. */
+const PLANE_WAIT_MS = 900;
+/** Let the flight start before competing network downloads. */
 const WARM_DELAY_MS = 450;
-/** Time from `.is-leaving` until curtain starts (site soft-reveals underneath). */
-const EXIT_REVEAL_MS = 280;
+/** Time from `.is-leaving` until the page soft-reveals underneath the lifting sheet. */
+const EXIT_REVEAL_MS = 220;
 /** Time from `.is-leaving` until the overlay unmounts. */
-const EXIT_DONE_MS = 1400;
+const EXIT_DONE_MS = 1100;
 const REDUCED_MS = 700;
 
-const ROUTE = "M-60 560 C 240 430 470 660 720 500 S 1150 300 1500 420";
-const VIEW_W = 1440;
-const VIEW_H = 900;
-type Point = [number, number];
-const SEGMENTS: [Point, Point, Point, Point][] = [
-  [[-60, 560], [240, 430], [470, 660], [720, 500]],
-  [[720, 500], [970, 340], [1150, 300], [1500, 420]],
-];
+const PLANE_SRC = "/images/preloader/plane-top.webp";
 
-function bezier(p: [Point, Point, Point, Point], u: number): Point {
-  const v = 1 - u;
-  const a = v * v * v, b = 3 * v * v * u, c = 3 * v * u * u, d = u * u * u;
-  return [a * p[0][0] + b * p[1][0] + c * p[2][0] + d * p[3][0], a * p[0][1] + b * p[1][1] + c * p[2][1] + d * p[3][1]];
-}
-
-function ease(t: number, x1: number, y1: number, x2: number, y2: number) {
-  let lo = 0, hi = 1, s = t;
-  for (let i = 0; i < 30; i++) {
-    s = (lo + hi) / 2;
-    const x = 3 * (1 - s) * (1 - s) * s * x1 + 3 * (1 - s) * s * s * x2 + s * s * s;
-    if (x < t) lo = s; else hi = s;
-  }
-  return 3 * (1 - s) * (1 - s) * s * y1 + 3 * (1 - s) * s * s * y2 + s * s * s;
-}
-
-/** Bake plane motion into linear keyframes so it stays compositor-only during hydration. */
-function planeKeyframes() {
-  const samples: Point[] = [];
-  SEGMENTS.forEach(segment => { for (let i = 0; i <= 80; i++) samples.push(bezier(segment, i / 80)); });
-  const yAt = (x: number) => {
-    const j = samples.findIndex(point => point[0] >= x);
-    if (j <= 0) return samples[Math.max(0, j)][1];
-    const [ax, ay] = samples[j - 1], [bx, by] = samples[j];
-    return ay + (by - ay) * ((x - ax) / (bx - ax || 1));
-  };
-  const steps = 24;
-  const move: string[] = [];
-  const turn: string[] = [];
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const x = ease(t, .45, 0, .2, 1) * VIEW_W;
-    const y = yAt(x);
-    const angle = Math.atan2(yAt(x + 6) - yAt(x - 6), 12) * 180 / Math.PI;
-    const at = (t * 100).toFixed(2);
-    move.push(`${at}%{transform:translate3d(${(x / VIEW_W * 100).toFixed(3)}%,${(y / VIEW_H * 100).toFixed(3)}%,0)}`);
-    turn.push(`${at}%{transform:rotate(${angle.toFixed(2)}deg)}`);
-  }
-  return `@keyframes wl-plane-move{${move.join("")}}@keyframes wl-plane-turn{${turn.join("")}}`;
-}
-
-const PLANE_KEYFRAMES = planeKeyframes();
-
-function Letters({ word, from }: { word: string; from: number }) {
-  return <>{Array.from(word).map((char, i) => (
-    <span key={i} className="wl-pre-char" style={{ "--i": from + i } as CSSProperties}>{char}</span>
-  ))}</>;
+function Sky() {
+  return <div className="wl-pre-sky" aria-hidden="true">
+    <span className="wl-pre-glow wl-pre-glow-a" />
+    <span className="wl-pre-glow wl-pre-glow-b" />
+    <span className="wl-pre-glow wl-pre-glow-c" />
+    <svg className="wl-pre-routes" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+      <path d="M-40 620 C 220 480 420 700 680 520 S 1100 280 1480 400" />
+      <path d="M-60 280 C 260 360 520 120 780 260 S 1180 420 1500 300" />
+      <path d="M120 820 C 360 700 620 780 900 640 S 1220 560 1460 620" />
+      <circle cx="720" cy="500" r="3.2" />
+      <circle cx="420" cy="560" r="2.2" />
+      <circle cx="1040" cy="360" r="2.2" />
+    </svg>
+    <span className="wl-pre-grain" />
+    <span className="wl-pre-vignette" />
+  </div>;
 }
 
 export function markPreloaderDone() {
@@ -94,13 +58,16 @@ function alreadyDone() {
 }
 
 /**
- * Full-screen brand intro on the first full document load only.
+ * Full-screen brand intro on the first full document load only: a real airliner
+ * crosses a white sheet and leaves the wordmark behind it.
  * Client-side navigations never re-run it (that was causing the white flash).
  */
 export function SitePreloader() {
   const pathname = usePathname();
   const route = useRef(pathname);
+  const plane = useRef<HTMLImageElement>(null);
   const [done, setDone] = useState(alreadyDone);
+  const [flying, setFlying] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [progress, setProgress] = useState(0);
   const skip = pathname.startsWith("/admin") || pathname.startsWith("/logo");
@@ -122,9 +89,9 @@ export function SitePreloader() {
     html.classList.add("wl-preloading");
     html.classList.remove("wl-revealing");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const started = performance.now();
     let cancelled = false;
     let exitStarted = false;
+    let started = 0;
     const timers: number[] = [];
 
     const setPct = (value: number) => {
@@ -157,21 +124,36 @@ export function SitePreloader() {
       };
     }
 
-    // Warm photos in the background — never hold the brand screen after the intro ends.
-    timers.push(window.setTimeout(() => {
-      void warmRouteImages(route.current, (doneCount, total) => {
-        if (exitStarted) return;
-        const loadPct = total ? (doneCount / total) * 90 : 90;
-        const timePct = Math.min(85, ((performance.now() - started) / INTRO_MS) * 85);
-        setPct(Math.max(loadPct, timePct));
-      });
-    }, WARM_DELAY_MS));
-
-    timers.push(window.setTimeout(beginExit, INTRO_MS));
+    // Take off only once the aircraft is decoded, so the sweep never starts on an empty sheet.
+    const takeOff = () => {
+      if (cancelled || started) return;
+      started = performance.now();
+      setFlying(true);
+      timers.push(window.setTimeout(beginExit, INTRO_MS));
+      timers.push(window.setTimeout(() => {
+        // Warm photos in the background — never hold the brand screen after the intro ends.
+        void warmRouteImages(route.current, (doneCount, total) => {
+          if (exitStarted) return;
+          const loadPct = total ? (doneCount / total) * 90 : 90;
+          const timePct = Math.min(90, ((performance.now() - started) / INTRO_MS) * 90);
+          setPct(Math.max(loadPct, timePct));
+        });
+      }, WARM_DELAY_MS));
+    };
+    const img = plane.current;
+    const ready = () => { void (img?.decode?.() ?? Promise.resolve()).catch(() => {}).then(takeOff); };
+    if (!img || img.complete) ready();
+    else {
+      img.addEventListener("load", ready, { once: true });
+      img.addEventListener("error", takeOff, { once: true });
+    }
+    timers.push(window.setTimeout(takeOff, PLANE_WAIT_MS));
 
     return () => {
       cancelled = true;
       timers.forEach(clearTimeout);
+      img?.removeEventListener("load", ready);
+      img?.removeEventListener("error", takeOff);
       // Do not strip wl-preloading here on nav cleanup — only the exit path should.
     };
   // Intentionally once: client navigations must not restart the brand screen.
@@ -180,30 +162,37 @@ export function SitePreloader() {
 
   if (skip || done) return null;
 
-  return <div className={`wl-pre${leaving ? " is-leaving" : ""}`} aria-hidden="true" data-lenis-prevent style={{ "--wl-n": progress } as CSSProperties}>
-    <div className="wl-pre-panel wl-pre-top" />
-    <div className="wl-pre-panel wl-pre-bottom" />
+  return <div
+    className={`wl-pre${flying ? " is-flying" : ""}${leaving ? " is-leaving" : ""}`}
+    aria-hidden="true"
+    data-lenis-prevent
+    style={{ "--wl-n": progress } as CSSProperties}
+  >
+    {/* Soft sky under the wordmark — same layers ride with the travelling cover so the wipe matches. */}
+    <Sky />
 
-    <style>{PLANE_KEYFRAMES}</style>
-    <div className="wl-pre-stage">
-      <svg className="wl-pre-route-ghost" viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} aria-hidden="true"><path d={ROUTE} /></svg>
-      <div className="wl-pre-wipe">
-        <svg className="wl-pre-route" viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} aria-hidden="true"><path d={ROUTE} /></svg>
-      </div>
-      <div className="wl-pre-plane-track">
-        <span className="wl-pre-plane">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 12c0 .7-.9 1.1-2 1.1H14L9.2 21H7.4l2.6-7.9H5l-1.7 2.5H2l.9-3.6L2 8.4h1.3L5 10.9h5L7.4 3h1.8l4.8 7.9h5.5c1.1 0 2 .4 2 1.1Z" /></svg>
-        </span>
-      </div>
+    <div className="wl-pre-mark">
+      <p className="wl-pre-word">
+        <span className="wl-pre-wings">Wings</span>
+        <span className="wl-pre-amp">&amp;</span>
+        <span className="wl-pre-wheels">Wheels</span>
+      </p>
+      <p className="wl-pre-tag"><span className="wl-pre-tag-rule" />Travel &amp; Tourism<span className="wl-pre-tag-rule" /></p>
     </div>
 
-    <div className="wl-pre-word">
-      <span className="wl-pre-line wl-pre-wings"><Letters word="WINGS" from={0} /></span>
-      <span className="wl-pre-amp"><span className="wl-pre-rule" /><span className="wl-pre-amp-mark">&amp;</span><span className="wl-pre-rule" /></span>
-      <span className="wl-pre-line wl-pre-wheels"><Letters word="WHEELS" from={6} /></span>
+    {/* Track carries the plane and the sheet behind its tail, so the wordmark appears in its wake. */}
+    <div className="wl-pre-track">
+      <div className="wl-pre-cover">
+        <div className="wl-pre-cover-inner">
+          <Sky />
+          <p className="wl-pre-intro">From Dubai, <em>to anywhere.</em></p>
+        </div>
+      </div>
+      {/* eslint-disable-next-line @next/next/no-img-element -- must be in the SSR HTML so it downloads before hydration */}
+      <img ref={plane} className="wl-pre-plane" src={PLANE_SRC} alt="" width={1628} height={1576} decoding="async" fetchPriority="high" draggable={false} />
     </div>
 
-    <span className="wl-pre-meta wl-pre-meta-tl">Travel &amp; Tourism</span>
+    <span className="wl-pre-meta wl-pre-meta-tl">Wings &amp; Wheels</span>
     <span className="wl-pre-meta wl-pre-meta-tr">Dubai — Worldwide</span>
     <span className="wl-pre-meta wl-pre-meta-bl">Travel. Thoughtfully managed.</span>
     <span className="wl-pre-meta wl-pre-meta-br"><span className="wl-pre-count" /></span>
