@@ -1,9 +1,10 @@
 "use client";
 
 import { getImageProps } from "next/image";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Arrow } from "./icons";
 import { WarmImg } from "./warm-img";
+import { whenPreloaderDone } from "./site-preloader";
 import "./africa-landscape.css";
 
 /** Safari-safe art direction: full viewport sizes on both sources (avoid 1px candidates). */
@@ -59,6 +60,7 @@ function ScenePhoto({
     decoding: "async" as const,
     loading: (priority ? "eager" : "lazy") as "eager" | "lazy",
     fetchPriority: (priority ? "high" : "low") as "high" | "low",
+    "data-hero-critical": priority || undefined,
     style: { ...img.style, position: "absolute" as const, inset: 0, width: "100%", height: "100%" },
   };
   // Priority layers load immediately; others join the post-LCP warm buffer.
@@ -74,6 +76,28 @@ function ScenePhoto({
 /** A photographic depth scene: sky, type, wildlife, copy, then foreground. */
 export function AfricaLandscape() {
   const root = useRef<HTMLElement>(null);
+  const [showForeground, setShowForeground] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    let idle: number | undefined;
+    let timer: number | undefined;
+    const stop = whenPreloaderDone(() => {
+      const critical = Array.from(root.current?.querySelectorAll<HTMLImageElement>("img[data-hero-critical]") ?? []);
+      void Promise.all(critical.map(img => img.decode().catch(() => {}))).then(() => {
+        if (!active) return;
+        const reveal = () => { if (active) setShowForeground(true); };
+        if (window.requestIdleCallback) idle = window.requestIdleCallback(reveal, { timeout: 2000 });
+        else timer = window.setTimeout(reveal, 250);
+      });
+    });
+    return () => {
+      active = false;
+      stop();
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, []);
 
   useEffect(() => {
     const scene = root.current;
@@ -154,7 +178,7 @@ export function AfricaLandscape() {
         <h1 id="africa-landscape-heading" data-hero>AFRICA</h1>
       </div>
       <div className="a-landscape-wildlife" aria-hidden="true">
-        <ScenePhoto desktop={elephantsDesktop} mobile={elephantsMobile} />
+        <ScenePhoto desktop={elephantsDesktop} mobile={elephantsMobile} priority />
       </div>
       <div className="a-landscape-story">
         <span className="a-landscape-eyebrow">Beyond the expected</span>
@@ -162,7 +186,7 @@ export function AfricaLandscape() {
         <a href="#destinations">Find your Africa <Arrow diagonal /></a>
       </div>
       <div className="a-landscape-foreground" aria-hidden="true">
-        <ScenePhoto desktop={grasses} />
+        {showForeground ? <ScenePhoto desktop={grasses} /> : null}
       </div>
       <div className="a-landscape-footer">
         <span>Wild places. Real connections.</span>

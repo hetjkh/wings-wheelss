@@ -153,6 +153,11 @@ test("Services, Africa, Clientele and Corporate Services keep distinct mobile/de
     const desktop = propsFor({ src: "/images/africa-scene/savannah.webp", alt: "", fill: true, sizes: "100vw" }).props;
     const mobile = propsFor({ src: "/images/africa-mobile/header-savannah-mobile-v1.webp", alt: "", fill: true, sizes: "100vw" }).props;
     check(component("app/components/africa-landscape.tsx", "ScenePhoto", []), { desktop, mobile }, desktop.src, mobile.src);
+    const africa = renderToStaticMarkup(React.createElement(component("app/components/africa-landscape.tsx", "AfricaLandscape")));
+    const criticalLayers = [...africa.matchAll(/<img\b[^>]*data-hero-critical="true"[^>]*>/g)];
+    assert.equal(criticalLayers.length, 2, "Background and elephants must be discoverable in the initial HTML");
+    assert.ok(criticalLayers.every(([img]) => img.includes('loading="eager"') && img.includes('fetchPriority="high"')));
+    assert.match(africa, /class="a-landscape-foreground"[^>]*><\/div>/, "Decorative foreground must wait for critical layers");
     check(component("app/components/home-clientele.tsx", "HomeClientele"), {},
       "/images/library/clientele-global-connections-v1.webp", "/images/library/clientele-global-connections-mobile-v1.webp");
     const corporatePhoto = "/images/library/corporate-executive-view.webp";

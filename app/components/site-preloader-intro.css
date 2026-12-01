@@ -6,20 +6,15 @@
 */
 @property --wl-n { syntax: "<integer>"; inherits: false; initial-value: 0; }
 
+html { scrollbar-gutter: stable; }
 html.wl-preloading, html.wl-preloading body { overflow: hidden; }
+html.wl-intro-complete .wl-pre { display: none; }
 
 /*
   Keep page content painted under the opaque curtain so LCP can record the hero.
   Do not use opacity:0 / visibility:hidden — Chromium then reports NO_LCP.
 */
-/* One-shot soft reveal when the curtain opens; never applied again on route changes. */
-html.wl-revealing body > :not(.wl-pre) {
-  animation: wl-page-in .9s cubic-bezier(.16, .84, .24, 1) both;
-}
-@keyframes wl-page-in {
-  from { transform: translate3d(0, 12px, 0); }
-  to { transform: none; }
-}
+/* Animate the fixed curtain only: page and fixed-overlay geometry stays stable. */
 
 .wl-pre {
   --wl-bg: #efebe4;
@@ -31,7 +26,7 @@ html.wl-revealing body > :not(.wl-pre) {
   /* Where the sheet starts behind the tail, as a share of the plane image width. */
   --wl-tail: .04;
   /* Steady cruise — linear-ish ease so speed stays even from nose-in to tail-out. */
-  --wl-fly: 2.1s;
+  --wl-fly: .65s;
   --wl-fly-ease: cubic-bezier(.4, 0, .2, 1);
   position: fixed; inset: 0; z-index: 2147483000;
   overflow: hidden; color: var(--wl-ink);
@@ -42,7 +37,7 @@ html.wl-revealing body > :not(.wl-pre) {
   background:
     radial-gradient(120% 90% at 50% 42%, #f7f2ea 0%, #efe8dc 42%, #e7dfd2 72%, #ddd4c5 100%);
 }
-.wl-pre.is-leaving { animation: wl-pre-lift .9s cubic-bezier(.76, 0, .24, 1) .15s forwards; }
+html.wl-intro-leaving .wl-pre { animation: wl-fade-out .2s ease-out forwards; pointer-events: none; }
 
 /* Atmosphere layers shared by the base sheet and the travelling wipe cover. */
 .wl-pre-sky {
@@ -102,7 +97,7 @@ html.wl-revealing body > :not(.wl-pre) {
   letter-spacing: -.012em; text-transform: uppercase; white-space: nowrap;
   transform: translate3d(-5vw, 0, 0);
 }
-.wl-pre.is-flying .wl-pre-word { animation: wl-word-in 2s var(--wl-ease-out) .1s forwards; }
+.wl-pre.is-flying .wl-pre-word { animation: wl-word-in .55s var(--wl-ease-out) forwards; }
 .wl-pre-amp { font-size: .62em; font-style: italic; text-transform: none; color: var(--wl-gold); }
 .wl-pre-wheels {
   background: linear-gradient(180deg, #d9bb86 0%, var(--wl-gold) 55%, #8f6c3a 100%);
@@ -114,11 +109,11 @@ html.wl-revealing body > :not(.wl-pre) {
   color: rgba(21, 16, 11, .62);
   opacity: 0;
 }
-.wl-pre.is-flying .wl-pre-tag { animation: wl-rise .7s ease 1.2s forwards; }
+.wl-pre.is-flying .wl-pre-tag { animation: wl-rise .2s ease .4s forwards; }
 .wl-pre-tag-rule { width: clamp(28px, 5vw, 72px); height: 1px; background: var(--wl-gold); transform: scaleX(0); }
 .wl-pre-tag-rule:first-child { transform-origin: right; }
 .wl-pre-tag-rule:last-child { transform-origin: left; }
-.wl-pre.is-flying .wl-pre-tag-rule { animation: wl-rule 1s var(--wl-ease-out) 1.3s forwards; }
+.wl-pre.is-flying .wl-pre-tag-rule { animation: wl-rule .2s var(--wl-ease-out) .4s forwards; }
 
 .wl-pre-track {
   position: absolute; inset: 0; z-index: 2;
@@ -190,6 +185,8 @@ html.wl-revealing body > :not(.wl-pre) {
 .wl-pre-meta-bl { bottom: clamp(22px, 4vh, 40px); left: clamp(20px, 4vw, 56px); }
 .wl-pre-meta-br { bottom: clamp(22px, 4vh, 40px); right: clamp(20px, 4vw, 56px); }
 .wl-pre-count {
+  display: inline-block; width: 5ch; text-align: right;
+  animation: wl-progress .8s linear forwards;
   font-variant-numeric: tabular-nums; color: var(--wl-gold);
   counter-reset: wl var(--wl-n);
   transition: none;
@@ -207,6 +204,7 @@ html.wl-revealing body > :not(.wl-pre) {
 @keyframes wl-rise { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: none; } }
 @keyframes wl-rule { to { transform: scaleX(1); } }
 @keyframes wl-fade-out { to { opacity: 0; } }
+@keyframes wl-progress { to { --wl-n: 100; } }
 @keyframes wl-mark-out { to { opacity: 0; transform: translate3d(0, -6vh, 0); } }
 @keyframes wl-pre-lift { to { transform: translate3d(0, -100%, 0); } }
 
@@ -216,10 +214,7 @@ html.wl-revealing body > :not(.wl-pre) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html.wl-preloading body > :not(.wl-pre),
-  html.wl-revealing body > :not(.wl-pre) {
-    opacity: 1; visibility: visible; transform: none; animation: none;
-  }
+  .wl-pre { display: none; }
   .wl-pre-track { display: none; }
   .wl-pre-word, .wl-pre-tag, .wl-pre-tag-rule, .wl-pre-meta { transform: none; opacity: 1; animation: none; }
   .wl-pre.is-leaving { animation: wl-fade-out .35s ease .05s forwards; }

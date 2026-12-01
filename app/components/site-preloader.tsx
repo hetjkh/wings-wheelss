@@ -1,23 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { warmRouteImages } from "./preloader-warm";
+import { getPreloaderSnapshot, getPreloaderServerSnapshot, subscribePreloader, PRELOADER_DONE_EVENT } from "./preloader-lifecycle";
 import "./site-preloader-intro.css";
 
-export const PRELOADER_DONE_EVENT = "ww-preloader-done";
-
-/** From flight start until exit: plane cruise (~2.1s) plus a short hold on the wordmark. */
-const INTRO_MS = 2500;
-/** Never hold the white screen longer than this waiting for the plane image. */
-const PLANE_WAIT_MS = 900;
-/** Let the flight start before competing network downloads. */
-const WARM_DELAY_MS = 450;
-/** Time from `.is-leaving` until the page soft-reveals underneath the lifting sheet. */
-const EXIT_REVEAL_MS = 220;
-/** Time from `.is-leaving` until the overlay unmounts. */
-const EXIT_DONE_MS = 1100;
-const REDUCED_MS = 700;
+export { PRELOADER_DONE_EVENT } from "./preloader-lifecycle";
 
 const PLANE_SRC = "/images/preloader/plane-top.webp";
 
@@ -40,12 +29,14 @@ function Sky() {
 }
 
 export function markPreloaderDone() {
-  (window as Window & { __wwPreloaderDone?: boolean }).__wwPreloaderDone = true;
+  window.__wwPreloaderDone = true;
+  document.documentElement.classList.remove("wl-preloading", "wl-intro-leaving");
+  document.documentElement.classList.add("wl-intro-complete");
   window.dispatchEvent(new Event(PRELOADER_DONE_EVENT));
 }
 
 export function whenPreloaderDone(run: () => void) {
-  if ((window as Window & { __wwPreloaderDone?: boolean }).__wwPreloaderDone || !document.querySelector(".wl-pre")) {
+  if (getPreloaderSnapshot() || !document.querySelector(".wl-pre")) {
     run();
     return () => {};
   }
@@ -53,119 +44,20 @@ export function whenPreloaderDone(run: () => void) {
   return () => window.removeEventListener(PRELOADER_DONE_EVENT, run);
 }
 
-function alreadyDone() {
-  return Boolean((typeof window !== "undefined") && (window as Window & { __wwPreloaderDone?: boolean }).__wwPreloaderDone);
-}
-
-/**
- * Full-screen brand intro on the first full document load only: a real airliner
- * crosses a white sheet and leaves the wordmark behind it.
- * Client-side navigations never re-run it (that was causing the white flash).
- */
+/** Shared markup; the head script owns timing independently of hydration. */
 export function SitePreloader() {
   const pathname = usePathname();
-  const plane = useRef<HTMLImageElement>(null);
-  const [done, setDone] = useState(alreadyDone);
-  const [flying, setFlying] = useState(false);
-  const [leaving, setLeaving] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const done = useSyncExternalStore(subscribePreloader, getPreloaderSnapshot, getPreloaderServerSnapshot);
   const skip = pathname.startsWith("/admin") || pathname.startsWith("/logo");
 
-  useEffect(() => {
-    // Navigations remount nothing in layout — but this effect must not re-arm.
-    if (alreadyDone() || done) {
-      document.documentElement.classList.remove("wl-preloading");
-      return;
-    }
-    if (skip) {
-      document.documentElement.classList.remove("wl-preloading");
-      markPreloaderDone();
-      setDone(true);
-      return;
-    }
-
-    const html = document.documentElement;
-    html.classList.add("wl-preloading");
-    html.classList.remove("wl-revealing");
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let cancelled = false;
-    let exitStarted = false;
-    let started = 0;
-    const timers: number[] = [];
-
-    const setPct = (value: number) => {
-      if (!cancelled) setProgress(Math.max(0, Math.min(100, Math.round(value))));
-    };
-
-    const beginExit = () => {
-      if (cancelled || exitStarted) return;
-      exitStarted = true;
-      setLeaving(true);
-      setPct(100);
-      timers.push(window.setTimeout(() => {
-        html.classList.add("wl-revealing");
-        html.classList.remove("wl-preloading");
-      }, reduced ? 120 : EXIT_REVEAL_MS));
-      timers.push(window.setTimeout(() => {
-        if (cancelled) return;
-        html.classList.remove("wl-revealing");
-        setDone(true);
-        markPreloaderDone();
-      }, reduced ? REDUCED_MS : EXIT_DONE_MS));
-    };
-
-    if (reduced) {
-      timers.push(window.setTimeout(() => { void warmRouteImages(); }, 100));
-      timers.push(window.setTimeout(beginExit, REDUCED_MS));
-      return () => {
-        cancelled = true;
-        timers.forEach(clearTimeout);
-      };
-    }
-
-    // Take off only once the aircraft is decoded, so the sweep never starts on an empty sheet.
-    const takeOff = () => {
-      if (cancelled || started) return;
-      started = performance.now();
-      setFlying(true);
-      timers.push(window.setTimeout(beginExit, INTRO_MS));
-      timers.push(window.setTimeout(() => {
-        // Warm photos in the background — never hold the brand screen after the intro ends.
-        void warmRouteImages((doneCount, total) => {
-          if (exitStarted) return;
-          const loadPct = total ? (doneCount / total) * 90 : 90;
-          const timePct = Math.min(90, ((performance.now() - started) / INTRO_MS) * 90);
-          setPct(Math.max(loadPct, timePct));
-        });
-      }, WARM_DELAY_MS));
-    };
-    const img = plane.current;
-    const ready = () => { void (img?.decode?.() ?? Promise.resolve()).catch(() => {}).then(takeOff); };
-    if (!img || img.complete) ready();
-    else {
-      img.addEventListener("load", ready, { once: true });
-      img.addEventListener("error", takeOff, { once: true });
-    }
-    timers.push(window.setTimeout(takeOff, PLANE_WAIT_MS));
-
-    return () => {
-      cancelled = true;
-      timers.forEach(clearTimeout);
-      img?.removeEventListener("load", ready);
-      img?.removeEventListener("error", takeOff);
-      // Do not strip wl-preloading here on nav cleanup — only the exit path should.
-    };
-  // Intentionally once: client navigations must not restart the brand screen.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useEffect(() => whenPreloaderDone(() => { void warmRouteImages(); }), []);
 
   if (skip || done) return null;
 
   return <div
-    className={`wl-pre${flying ? " is-flying" : ""}${leaving ? " is-leaving" : ""}`}
+    className="wl-pre is-flying"
     aria-hidden="true"
     data-lenis-prevent
-    style={{ "--wl-n": progress } as CSSProperties}
   >
     {/* Soft sky under the wordmark — same layers ride with the travelling cover so the wipe matches. */}
     <Sky />
@@ -188,7 +80,7 @@ export function SitePreloader() {
         </div>
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element -- must be in the SSR HTML so it downloads before hydration */}
-      <img ref={plane} className="wl-pre-plane" src={PLANE_SRC} alt="" width={1628} height={1576} decoding="async" fetchPriority="high" draggable={false} />
+      <img className="wl-pre-plane" src={PLANE_SRC} alt="" width={1628} height={1576} decoding="async" fetchPriority="low" draggable={false} />
     </div>
 
     <span className="wl-pre-meta wl-pre-meta-tl">Wings &amp; Wheels</span>
