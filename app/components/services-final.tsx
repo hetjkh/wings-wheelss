@@ -40,8 +40,7 @@ function ClosingPhoto({
         quality: 92,
       }).props
     : null;
-  const fallback = mobile ?? desktop;
-  const { srcSet: _srcSet, ...img } = fallback;
+  const img = desktop;
   const style = {
     ...img.style,
     position: "absolute" as const,
@@ -57,8 +56,8 @@ function ClosingPhoto({
   }
 
   return <picture>
-    <source media="(max-width: 991px)" srcSet={mobile.srcSet} sizes="100vw" />
-    <source media="(min-width: 992px)" srcSet={desktop.srcSet} sizes="100vw" />
+    <source media="(max-width: 991px)" srcSet={mobile.srcSet ?? mobile.src} sizes={mobile.sizes} />
+    <source media="(min-width: 992px)" srcSet={desktop.srcSet ?? desktop.src} sizes={desktop.sizes} />
     <WarmImg {...img} alt="" decoding="async" loading="lazy" fetchPriority="low" style={style} />
   </picture>;
 }
