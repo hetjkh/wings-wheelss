@@ -18,7 +18,7 @@ html.wl-preloading, html.wl-preloading body { overflow: hidden; }
 .wl-pre {
   --wl-bg: #efebe4;
   --wl-ink: #15100b;
-  --wl-gold: #b8935a;
+  --wl-gold: #15100b;
   --wl-ease-out: cubic-bezier(.16, .84, .24, 1);
   /* Plane length: wider than the screen on desktop, near full height on phones — wings crop like a fly-over. */
   --wl-pw: max(100vw, 92vh);
@@ -97,10 +97,9 @@ html.wl-preloading, html.wl-preloading body { overflow: hidden; }
   transform: translate3d(-5vw, 0, 0);
 }
 .wl-pre.is-flying .wl-pre-word { animation: wl-word-in 2s var(--wl-ease-out) .1s forwards; }
-.wl-pre-amp { font-size: .62em; font-style: italic; text-transform: none; color: var(--wl-gold); }
+.wl-pre-amp { font-size: .62em; font-style: italic; text-transform: none; color: var(--wl-ink); }
 .wl-pre-wheels {
-  background: linear-gradient(180deg, #d9bb86 0%, var(--wl-gold) 55%, #8f6c3a 100%);
-  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  color: var(--wl-ink);
 }
 .wl-pre-tag {
   display: flex; align-items: center; gap: 16px; margin: clamp(18px, 2.6vh, 32px) 0 0;
