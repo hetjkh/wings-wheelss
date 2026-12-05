@@ -3,8 +3,10 @@ import { LegalPage } from "../components/legal-page";
 import { office } from "../components/data";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | Wings & Wheels",
+  title: "Privacy Policy",
   description: "How Wings & Wheels Travel and Tourism collects, uses and protects your personal information.",
+  alternates: { canonical: "/privacy" },
+  robots: { index: true, follow: true },
 };
 
 export default function PrivacyPage() {

@@ -3,7 +3,9 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { BlogArticle } from "../../components/blog-article";
 import { blogPosts, getBlogPost } from "../../components/blog-posts";
+import { JsonLd } from "../../components/json-ld";
 import { getBlogBySlug, listBlogs } from "../../../lib/blogs";
+import { blogPostingJsonLd, breadcrumbJsonLd, DEFAULT_OG_IMAGE } from "../../../lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +23,33 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const post = await getArticle(slug);
   if (!post) notFound();
-  return { title: `${post.title} | Wings & Wheels`, description: post.excerpt };
+  const url = `/blog/${post.slug}`;
+  return {
+    title: post.title,
+    description: post.excerpt,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "article",
+      title: post.title,
+      description: post.excerpt,
+      url,
+      publishedTime: post.dateTime,
+      modifiedTime: post.dateTime,
+      section: post.category,
+      images: [
+        {
+          url: post.image || DEFAULT_OG_IMAGE,
+          alt: post.alt || post.title,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: post.title,
+      description: post.excerpt,
+      images: [post.image || DEFAULT_OG_IMAGE],
+    },
+  };
 }
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -35,5 +63,13 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   ]);
 
   if (!post) notFound();
-  return <BlogArticle post={post} posts={posts} />;
+  return <>
+    <JsonLd data={blogPostingJsonLd(post)} />
+    <JsonLd data={breadcrumbJsonLd([
+      { name: "Home", path: "/" },
+      { name: "Journal", path: "/blog" },
+      { name: post.title, path: `/blog/${post.slug}` },
+    ])} />
+    <BlogArticle post={post} posts={posts} />
+  </>;
 }

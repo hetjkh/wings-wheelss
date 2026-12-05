@@ -3,8 +3,10 @@ import { LegalPage } from "../components/legal-page";
 import { office } from "../components/data";
 
 export const metadata: Metadata = {
-  title: "Terms & Conditions | Wings & Wheels",
+  title: "Terms & Conditions",
   description: "Terms governing the use of Wings & Wheels Travel and Tourism services and website.",
+  alternates: { canonical: "/terms" },
+  robots: { index: true, follow: true },
 };
 
 export default function TermsPage() {

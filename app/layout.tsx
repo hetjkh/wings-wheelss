@@ -8,6 +8,15 @@ import { PreloaderBootScript } from "./components/preloader-boot-script";
 import { SitePreloader } from "./components/site-preloader";
 import { GoogleTag } from "./components/google-tag";
 import { DocumentNavigationHandler } from "./components/document-navigation-handler";
+import { JsonLd } from "./components/json-ld";
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_OG_IMAGE,
+  SITE_NAME,
+  SITE_TAGLINE,
+  SITE_URL,
+  organizationJsonLd,
+} from "../lib/site";
 import "./globals.css";
 import "./components/section-edges.css";
 
@@ -27,9 +36,67 @@ const body = localFont({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://wings-wheelss.vercel.app"),
-  title: "Wings & Wheels Travel and Tourism | Corporate, Leisure & Group Travel from Dubai",
-  description: "Wings & Wheels Travel and Tourism coordinates flights, hotels, visas, transfers and on-ground support for business, leisure and group travellers from Dubai to Africa and worldwide.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: `${SITE_NAME} | Corporate, Leisure & Group Travel from Dubai`,
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  keywords: [
+    "Wings & Wheels",
+    "travel agency Dubai",
+    "corporate travel Dubai",
+    "group travel UAE",
+    "MICE travel",
+    "Africa travel from Dubai",
+    "safari Kenya",
+    "visa assistance Dubai",
+  ],
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_AE",
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: `${SITE_NAME} | Corporate, Leisure & Group Travel from Dubai`,
+    description: DEFAULT_DESCRIPTION,
+    images: [
+      {
+        url: DEFAULT_OG_IMAGE,
+        width: 1200,
+        height: 630,
+        alt: `${SITE_NAME} — ${SITE_TAGLINE}`,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_NAME} | Corporate, Leisure & Group Travel from Dubai`,
+    description: DEFAULT_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  icons: {
+    icon: [{ url: "/logo-transparent.png", type: "image/png" }],
+    apple: [{ url: "/logo-transparent.png" }],
+  },
+  category: "travel",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -38,6 +105,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <PreloaderBootScript />
         <OfferSeenScript />
+        <JsonLd data={organizationJsonLd()} />
       </head>
       <body>
         <DocumentNavigationHandler />

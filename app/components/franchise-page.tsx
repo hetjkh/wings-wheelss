@@ -10,6 +10,8 @@ import { MaskedHero } from "./masked-hero";
 import { ClosingScene } from "./services-final";
 import { FranchiseGlobe } from "./franchise-globe";
 import { FranchiseBuild } from "./franchise-build";
+import { JsonLd } from "./json-ld";
+import { faqPageJsonLd } from "../../lib/site";
 import "./journey.css";
 import "./journey-explorer.css";
 import "./services.css";
@@ -122,6 +124,7 @@ function MarketMap({ pin, city }: { pin: { x: number; y: number }; city: string 
 
 export default function FranchisePage() {
   return <ChapterMotion className="franchise-page">
+    <JsonLd data={faqPageJsonLd(faqs)} />
     <a className="skip-link" href="#beyond">Skip to content</a>
     <div className="s-progress" aria-hidden="true"><span /></div>
     <JourneyHeader introId="beyond" />

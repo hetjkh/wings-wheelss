@@ -5,8 +5,8 @@ import "./logo.css";
 import "./logo-lab.css";
 
 export const metadata: Metadata = {
-  title: "Logo | Wings & Wheels",
-  robots: { index: false },
+  title: "Logo",
+  robots: { index: false, follow: false },
 };
 
 function Mark({ className = "" }: { className?: string }) {

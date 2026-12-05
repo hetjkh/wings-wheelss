@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import AfricaPage from "../components/africa-page";
 
 export const metadata: Metadata = {
-  title: "Africa | Wings & Wheels",
+  title: "Africa",
   description: "Business travel, safaris, holidays and group journeys between the UAE, Africa and beyond, coordinated by Wings & Wheels with on-ground support across key African markets.",
+  alternates: { canonical: "/africa" },
+  openGraph: { url: "/africa" },
 };
 
 export default function Africa() {
