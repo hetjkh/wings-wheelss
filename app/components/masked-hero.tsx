@@ -119,7 +119,6 @@ export function MaskedHero({ id, eyebrow, lines, sub, text, action, media, tags,
 
       if (context.conditions.mobile) {
         const photo = one(".au-hero-photo");
-        const video = one<HTMLVideoElement>("video");
         if (photo) {
           // iPhone: avoid rewriting mask-size every frame (main lag source).
           // Registered --map + CSS mask-size is enough; scrub eases touch jitter.
@@ -153,22 +152,6 @@ export function MaskedHero({ id, eyebrow, lines, sub, text, action, media, tags,
             section.classList.remove("is-mobile-lit");
             page?.classList.remove("is-mobile-hero-lit");
           });
-
-          // Free GPU while the mask is expanding on scroll.
-          if (video) {
-            const syncVideo = ScrollTrigger.create({
-              trigger: section,
-              start: "top top",
-              end: distance,
-              onUpdate: self => {
-                if (self.progress > .03 && self.progress < .97) video.pause();
-                else if (!document.hidden) video.play().catch(() => {});
-              },
-              onLeave: () => { if (!document.hidden) video.play().catch(() => {}); },
-              onLeaveBack: () => { if (!document.hidden) video.play().catch(() => {}); },
-            });
-            cleanups.push(() => syncVideo.kill());
-          }
         }
 
         // Lighter entrance — transforms only, shorter on phones.
